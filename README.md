@@ -48,7 +48,7 @@ Debe mostrar algo como `v22.x.x`.
 
 ### 2. Abre el proyecto
 
-1. Descomprime `forja.zip` en una carpeta, por ejemplo `Documentos/forja`.
+1. Clona el proyecto desde GitHub (ver "Trabajar con GitHub desde VS Code" más abajo), o descomprime un zip si te enviaron uno.
 2. Abre Visual Studio Code → **File > Open Folder** (Archivo > Abrir carpeta) → elige la carpeta `forja`.
 3. Abre la terminal integrada: menú **Terminal > New Terminal**.
 4. Instala las dependencias (tarda unos minutos la primera vez):
@@ -115,6 +115,52 @@ Cada vez que guardas un archivo en VS Code, la app del teléfono se actualiza so
 3. Gráficos de volumen semanal y de grupos musculares trabajados.
 4. Cuentas de usuario y respaldo en la nube (por ejemplo Supabase).
 5. Publicar en las tiendas con `npx eas-cli@latest build`.
+
+## Trabajar con GitHub desde VS Code (Windows)
+
+El código vive en https://github.com/t0m7-svg/forja. Ya no necesitas descargar zips: Claude sube los cambios ahí y tú los traes con un clic.
+
+### Una sola vez: instalar Git y clonar
+
+1. Instala **Git**: https://git-scm.com/download/win → descarga "64-bit Git for Windows Setup" e instala con todas las opciones por defecto (Next, Next...).
+2. Cierra y vuelve a abrir **VS Code**.
+3. Presiona `Ctrl + Shift + P`, escribe `Git: Clone` y presiona Enter.
+4. Elige **Clone from GitHub**. Se abre el navegador para iniciar sesión en GitHub: acepta.
+5. Elige `t0m7-svg/forja` de la lista.
+6. Elige dónde guardarlo, por ejemplo `Documentos`. Se crea la carpeta `Documentos\forja`.
+7. Cuando VS Code pregunte "Would you like to open the cloned repository?", presiona **Open**.
+8. En la terminal de VS Code (**Terminal > New Terminal**): `npm install` y después `npx expo start`.
+9. Dile a Git quién eres (solo una vez), en la misma terminal:
+
+```bash
+git config --global user.name "tomas"
+git config --global user.email "tu-correo@ejemplo.com"
+```
+
+La carpeta del zip antiguo ya no la necesitas. Lo que guardaste en el teléfono no se pierde.
+
+### Traer los cambios que hace Claude
+
+- Abajo a la izquierda en VS Code hay un ícono de **flechas en círculo** (Sincronizar). Haz clic y listo.
+- Otra forma: ícono de **Control de código fuente** en la barra izquierda (o `Ctrl + Shift + G`) → botón **Sync Changes**.
+- Si agregamos una librería nueva, corre `npm install` otra vez (te lo voy a avisar).
+
+### Guardar y subir tus propios cambios
+
+1. Cambia lo que quieras y guarda (`Ctrl + S`).
+2. Ve a **Control de código fuente** (`Ctrl + Shift + G`).
+3. Escribe un mensaje corto que diga qué cambiaste, por ejemplo "Cambio color del botón".
+4. Presiona **Commit** (si pregunta por "stage", responde **Yes / Always**).
+5. Presiona **Sync Changes** para subirlo a GitHub.
+
+Consejo: antes de pedirle un cambio a Claude, sube tus cambios (pasos de arriba). Así no se mezclan y no aparecen "conflictos".
+
+### Palabras nuevas
+
+- **Repositorio**: la carpeta del proyecto guardada en GitHub, con todo su historial.
+- **Clonar**: descargar el repositorio a tu computador (una sola vez).
+- **Commit**: una "foto" de tus cambios con un mensaje.
+- **Sync / Pull / Push**: traer (pull) y subir (push) cambios entre tu computador y GitHub.
 
 ## Si algo falla en Windows
 
