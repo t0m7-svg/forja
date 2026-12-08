@@ -131,7 +131,7 @@ El código vive en https://github.com/t0m7-svg/forja. Ya no necesitas descargar 
 5. Elige `t0m7-svg/forja` de la lista.
 6. Elige dónde guardarlo, por ejemplo `Documentos`. Se crea la carpeta `Documentos\forja`.
 7. Cuando VS Code pregunte "Would you like to open the cloned repository?", presiona **Open**.
-8. En la terminal de VS Code (**Terminal > New Terminal**): `npm install` y después `npx expo start`.
+8. En la terminal de VS Code (**Terminal > New Terminal**): `npm ci` y después `npx expo start`.
 9. Dile a Git quién eres (solo una vez), en la misma terminal:
 
 ```bash
@@ -145,7 +145,8 @@ La carpeta del zip antiguo ya no la necesitas. Lo que guardaste en el teléfono 
 
 - Abajo a la izquierda en VS Code hay un ícono de **flechas en círculo** (Sincronizar). Haz clic y listo.
 - Otra forma: ícono de **Control de código fuente** en la barra izquierda (o `Ctrl + Shift + G`) → botón **Sync Changes**.
-- Si agregamos una librería nueva, corre `npm install` otra vez (te lo voy a avisar).
+- Si agregamos una librería nueva, corre `npm ci` (te lo voy a avisar). Usa `npm ci` y no `npm install`: instala exactamente lo que dice `package-lock.json` sin modificarlo, así no aparece el error *"Your local changes to the following files would be overwritten by merge: package-lock.json"* al sincronizar.
+- Si igual aparece ese error: `git checkout -- package-lock.json`, luego Sincronizar y después `npm ci`.
 
 ### Guardar y subir tus propios cambios
 
