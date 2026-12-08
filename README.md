@@ -82,6 +82,28 @@ Cada vez que guardas un archivo en VS Code, la app del teléfono se actualiza so
 4. Toca **Terminar**. Lo verás en **Historial**, y en **Ejercicios > Press de banca** aparecen tus récords.
 5. La próxima vez que hagas Torso, la columna **Anterior** te mostrará lo que levantaste.
 
+### 5. Plan de prueba (datos de ejemplo)
+
+Si el Historial está vacío, toca **Cargar plan de prueba** (en Historial) o **Probar la app con un plan de prueba** (en Entrenar).
+Se crean 3 rutinas "Plan de prueba" (Torso, Pierna, Halterofilia y funcional) y unas 10 sesiones de 4 semanas,
+3 días por semana, con sobrecarga progresiva (el peso sube cada semana y el RPE también). Así puedes ver el gráfico,
+los récords y la columna Anterior sin haber entrenado. Para quitarlos, baja al final del Historial y toca
+**Borrar datos de prueba**: solo se borra lo de ejemplo (todo lo que tiene id `demo-…`). El código está en `src/lib/demo.ts`.
+
+## Instalar como APK en Android (sin Expo Go)
+
+El repositorio trae una "receta" (`.github/workflows/apk.yml`) que compila la app en los servidores de GitHub:
+
+1. En github.com abre el repositorio → pestaña **Actions** → **Compilar APK** → botón **Run workflow** → **Run workflow**.
+2. Espera unos 15 minutos hasta que aparezca el ✓ verde.
+3. En la página principal del repo, a la derecha, entra a **Releases** y descarga `forja-N.apk` **desde el celular**
+   (tienes que haber iniciado sesión en GitHub en el navegador del celular, porque el repo es privado).
+4. Abre el archivo descargado. Android te pedirá permitir **instalar apps desconocidas** para el navegador: acéptalo e instala.
+   Si aparece Play Protect, toca "Más detalles" → "Instalar de todas formas" (es tu propia app, no está en la Play Store).
+
+Notas: el APK es una foto de la app en ese momento; para ver cambios nuevos hay que compilar e instalar otro.
+Está firmado con una clave de prueba, sirve para tu celular pero no para subirlo a la Play Store.
+
 ## Dónde está cada cosa
 
 | Archivo | Qué hace |
@@ -169,7 +191,12 @@ Consejo: antes de pedirle un cambio a Claude, sube tus cambios (pasos de arriba)
 
 - **PowerShell dice que no puede ejecutar scripts**: abre PowerShell y escribe `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, responde `S` (o `Y`) y vuelve a intentar.
 - **No encuentra `package.json`**: entra a la carpeta correcta. Al descomprimir se crea `forja\forja`; abre en VS Code la carpeta **interior**, la que tiene `package.json`.
-- **Expo Go no conecta**: usa `npx expo start --tunnel`.
+- **Expo Go no conecta / el QR no abre la app**:
+  - El celular y el PC deben estar en la misma Wi-Fi (no datos móviles, ni Wi-Fi de invitados).
+  - La primera vez que corres `npx expo start`, Windows pregunta por el Firewall: permite **Redes privadas**. Y la red Wi-Fi de tu casa debe estar marcada como "Privada" en Windows.
+  - Si sigue sin conectar, usa `npx expo start --tunnel` (funciona aunque estén en redes distintas; la primera vez pide instalar `@expo/ngrok`, responde `Y`).
+  - En Android escanea el QR **desde la app Expo Go**, no desde la cámara. Actualiza Expo Go a la última versión desde la Play Store.
+  - O usa el APK (ver arriba), que no necesita el computador.
 
 ## Comandos útiles
 
