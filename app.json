@@ -12,6 +12,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.tomas.forja",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#050407",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

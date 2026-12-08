@@ -9,7 +9,8 @@ import {
   guardarEnCurso, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
 } from '@/lib/almacen';
 import { fmtKg, inicioSemana, nombreDe, ultimasSeries, volumenSesion } from '@/lib/calculos';
-import { confirmar } from '@/lib/confirmar';
+import { avisar, confirmar } from '@/lib/confirmar';
+import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
 import { C, centrado, DEGRADADO } from '@/lib/estilo';
 import type { EntrenamientoEnCurso, Ejercicio, Rutina, Sesion } from '@/lib/tipos';
@@ -113,6 +114,19 @@ export default function Entrenar() {
           <Boton titulo="Crear mi primera rutina" variante="secundario" onPress={() => router.push('/rutina/nueva')} />
           <Boton titulo="Usar rutinas de ejemplo (gimnasio, casa y funcional)" variante="texto" onPress={crearEjemplos} />
         </Tarjeta>
+      )}
+
+      {sesiones.length === 0 && (
+        <Boton
+          titulo="Probar la app con un plan de prueba de 4 semanas"
+          icono="flask-outline"
+          variante="texto"
+          onPress={async () => {
+            const n = await cargarDemo();
+            await cargar();
+            avisar('Plan de prueba cargado', `Se agregaron ${n} entrenamientos de ejemplo. Míralos en Historial; ahí también puedes borrarlos.`);
+          }}
+        />
       )}
 
       <View style={s.grilla}>
