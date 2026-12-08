@@ -4,7 +4,7 @@ import { C } from '@/lib/estilo';
 import { colorRpe, ESCALA_RPE, fmtRpe, rirDe } from '@/lib/rpe';
 
 // Ventana para anotar el esfuerzo (RPE) de una serie. Muestra las RIR equivalentes.
-export function SelectorRPE({ visible, valor, titulo, preguntar, onPreguntar, onElegir, onCerrar }: {
+export function SelectorRPE({ visible, valor, titulo, preguntar, onPreguntar, onElegir, onCerrar, descanso }: {
   visible: boolean;
   valor?: number;
   titulo: string;
@@ -12,11 +12,18 @@ export function SelectorRPE({ visible, valor, titulo, preguntar, onPreguntar, on
   onPreguntar: (v: boolean) => void;
   onElegir: (rpe: number | undefined) => void;
   onCerrar: () => void;
+  descanso?: string; // tiempo de descanso que va corriendo
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar}>
       <Pressable style={s.fondo} onPress={onCerrar}>
         <Pressable style={s.caja} onPress={() => {}}>
+          {descanso && (
+            <View style={s.descanso}>
+              <Text style={s.descansoTxt}>⏱ Descanso en curso</Text>
+              <Text style={s.descansoReloj}>{descanso}</Text>
+            </View>
+          )}
           <Text style={s.titulo}>¿Qué tan dura fue la serie?</Text>
           <Text style={s.sub}>{titulo}</Text>
           <View style={s.cabTabla}>
@@ -55,7 +62,10 @@ export function SelectorRPE({ visible, valor, titulo, preguntar, onPreguntar, on
 
 const s = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  caja: { backgroundColor: C.panel, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 32, gap: 8 },
+  caja: { backgroundColor: C.panel, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 32, gap: 8, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  descanso: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.acentoSuave, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  descansoTxt: { color: C.acentoClaro, fontWeight: '700' },
+  descansoReloj: { color: C.tinta, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   titulo: { color: C.tinta, fontSize: 18, fontWeight: '800' },
   sub: { color: C.suave, fontSize: 14 },
   cabTabla: { flexDirection: 'row', gap: 8, paddingHorizontal: 8, marginTop: 4 },

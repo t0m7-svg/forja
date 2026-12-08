@@ -6,11 +6,11 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 
 import { Boton, Tarjeta } from '@/components/ui';
 import { leerEjercicios, leerSesiones } from '@/lib/almacen';
-import { fmtFecha, fmtKg, unoRM, volumen } from '@/lib/calculos';
-import { C } from '@/lib/estilo';
+import { fmtFecha, fmtKg, fmtReloj, unoRM, volumen } from '@/lib/calculos';
+import { C, centrado } from '@/lib/estilo';
 import { IMAGENES } from '@/lib/imagenes';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
-import type { Ejercicio, Serie } from '@/lib/tipos';
+import { CATEGORIAS, type Ejercicio, type Serie } from '@/lib/tipos';
 
 type Registro = { fecha: number; series: Serie[] };
 
@@ -56,17 +56,20 @@ export default function DetalleEjercicio() {
   return (
     <>
       <Stack.Screen options={{ title: ej?.nombre ?? 'Ejercicio' }} />
-      <ScrollView contentContainerStyle={s.cont}>
+      <ScrollView contentContainerStyle={[s.cont, centrado]}>
         {imgs && (
           <Pressable onPress={() => setFoto((f) => 1 - f)} style={s.fotoCaja}>
-            <Image source={imgs[foto]} style={s.foto} contentFit="cover" transition={250} />
+            <Image source={imgs[foto]} style={s.foto} contentFit="contain" transition={250} />
             <Text style={s.fotoEtq}>{foto === 0 ? 'Inicio' : 'Final'}</Text>
           </Pressable>
         )}
 
         {ej && (
           <Tarjeta estilo={{ gap: 10 }}>
-            <Text style={s.meta}>{ej.grupo} · {ej.equipo}</Text>
+            <Text style={s.meta}>{ej.grupo} · {ej.equipo} · descanso sugerido {fmtReloj(ej.descanso)}</Text>
+            <View style={s.chips}>
+              {ej.categorias.map((c) => <Text key={c} style={s.chip}>{CATEGORIAS.find((x) => x.id === c)?.nombre ?? c}</Text>)}
+            </View>
             {ej.primarios.length > 0 && (
               <View style={{ gap: 6 }}>
                 <Text style={s.etq}>Músculos principales</Text>
@@ -162,7 +165,7 @@ function Dato({ n, t }: { n: string; t: string }) {
 const s = StyleSheet.create({
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
   fotoCaja: { borderRadius: 16, overflow: 'hidden', backgroundColor: C.panel },
-  foto: { width: '100%', aspectRatio: 3 / 2 },
+  foto: { width: '100%', aspectRatio: 3 / 2, maxHeight: 420 },
   fotoEtq: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
   meta: { color: C.suave, fontSize: 14 },
   etq: { color: C.suave, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },

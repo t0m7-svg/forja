@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Boton, Tarjeta } from '@/components/ui';
 import {
@@ -10,7 +10,7 @@ import {
 import { fmtKg, inicioSemana, nombreDe, ultimasSeries, volumenSesion } from '@/lib/calculos';
 import { confirmar } from '@/lib/confirmar';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
-import { C } from '@/lib/estilo';
+import { C, centrado } from '@/lib/estilo';
 import type { EntrenamientoEnCurso, Ejercicio, Rutina, Sesion } from '@/lib/tipos';
 
 export default function Entrenar() {
@@ -18,6 +18,8 @@ export default function Entrenar() {
   const [sesiones, setSesiones] = useState<Sesion[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [enCurso, setEnCurso] = useState<EntrenamientoEnCurso | null>(null);
+  // En tablet o computador las rutinas se muestran en 2 columnas.
+  const ancho = useWindowDimensions().width >= 700;
 
   const cargar = useCallback(async () => {
     const [r, s, e, c] = await Promise.all([leerRutinas(), leerSesiones(), leerEjercicios(), leerEnCurso()]);
@@ -62,7 +64,7 @@ export default function Entrenar() {
   }
 
   return (
-    <ScrollView contentContainerStyle={s.cont}>
+    <ScrollView contentContainerStyle={[s.cont, centrado]}>
       {enCurso && (
         <Pressable onPress={() => router.push('/entrenar')} style={s.enCurso}>
           <Ionicons name="flame" size={22} color={C.acentoClaro} />
@@ -101,12 +103,13 @@ export default function Entrenar() {
             Una rutina es una plantilla con tus ejercicios y series, para no armarla cada vez que vas al gimnasio.
           </Text>
           <Boton titulo="Crear mi primera rutina" variante="secundario" onPress={() => router.push('/rutina/nueva')} />
-          <Boton titulo="Usar rutinas de ejemplo (Torso y Pierna)" variante="texto" onPress={crearEjemplos} />
+          <Boton titulo="Usar rutinas de ejemplo (gimnasio, casa y funcional)" variante="texto" onPress={crearEjemplos} />
         </Tarjeta>
       )}
 
+      <View style={s.grilla}>
       {rutinas.map((r) => (
-        <Tarjeta key={r.id} estilo={{ gap: 10 }}>
+        <Tarjeta key={r.id} estilo={{ gap: 10, width: ancho ? '48.5%' : '100%' }}>
           <Pressable onPress={() => router.push(`/rutina/${r.id}`)} style={s.rutinaCab}>
             <Text style={s.rutinaNom}>{r.nombre}</Text>
             <Ionicons name="create-outline" size={20} color={C.suave} />
@@ -117,6 +120,7 @@ export default function Entrenar() {
           <Boton titulo="Empezar" icono="play" onPress={() => empezar(r)} />
         </Tarjeta>
       ))}
+      </View>
     </ScrollView>
   );
 }
@@ -135,6 +139,7 @@ const s = StyleSheet.create({
   nueva: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   nuevaTxt: { color: C.acentoClaro, fontSize: 16, fontWeight: '600' },
   vacioTxt: { color: C.suave, fontSize: 14, lineHeight: 20 },
+  grilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' },
   rutinaCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rutinaNom: { color: C.tinta, fontSize: 18, fontWeight: '700' },
   rutinaEj: { color: C.suave, fontSize: 14, lineHeight: 20 },

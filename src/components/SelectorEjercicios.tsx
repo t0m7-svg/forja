@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { Boton } from '@/components/ui';
 import { crearEjercicio, leerEjercicios } from '@/lib/almacen';
-import { C } from '@/lib/estilo';
-import { GRUPOS, type Ejercicio, type Grupo } from '@/lib/tipos';
+import { C, centrado } from '@/lib/estilo';
+import { GRUPOS, type Categoria, type Ejercicio, type Grupo } from '@/lib/tipos';
 
 // Ventana para buscar y elegir uno o varios ejercicios (o crear uno nuevo).
 export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
@@ -17,6 +18,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
   const [lista, setLista] = useState<Ejercicio[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [grupo, setGrupo] = useState<Grupo | null>(null);
+  const [categoria, setCategoria] = useState<Categoria | null>(null);
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [creando, setCreando] = useState(false);
 
@@ -26,14 +28,15 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
       setElegidos([]);
       setBusqueda('');
       setGrupo(null);
+      setCategoria(null);
       setCreando(false);
     }
   }, [visible]);
 
   const filtrados = useMemo(() => {
     const q = sinTildes(busqueda.trim());
-    return lista.filter((e) => (!grupo || e.grupo === grupo) && (!q || sinTildes(e.nombre).includes(q)));
-  }, [lista, busqueda, grupo]);
+    return lista.filter((e) => (!grupo || e.grupo === grupo) && (!categoria || e.categorias.includes(categoria)) && (!q || sinTildes(e.nombre).includes(q)));
+  }, [lista, busqueda, grupo, categoria]);
 
   function alternar(id: string) {
     setElegidos((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
@@ -42,7 +45,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
   async function crear() {
     const nombre = busqueda.trim();
     if (!nombre) return;
-    const nuevo = await crearEjercicio({ nombre, grupo: grupo ?? 'Otro', equipo: 'Otro', primarios: [], secundarios: [] });
+    const nuevo = await crearEjercicio({ nombre, grupo: grupo ?? 'Otro', equipo: 'Otro', primarios: [], secundarios: [], categorias: [categoria ?? 'Gimnasio'], descanso: 90 });
     setLista(await leerEjercicios());
     setElegidos((x) => [...x, nuevo.id]);
     setCreando(false);
@@ -51,6 +54,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCerrar}>
       <SafeAreaView style={s.raiz} edges={['top', 'bottom']}>
+        <View style={[{ flex: 1 }, centrado]}>
         <View style={s.cabecera}>
           <Pressable onPress={onCerrar} hitSlop={10}><Text style={s.cancelar}>Cancelar</Text></Pressable>
           <Text style={s.titulo}>Agregar ejercicios</Text>
@@ -68,6 +72,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
           />
         </View>
 
+        <FiltroCategoria valor={categoria} onCambio={setCategoria} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ flexGrow: 0 }}>
           {[null, ...GRUPOS].map((g) => (
             <Pressable key={g ?? 'todos'} onPress={() => setGrupo(g)} style={[s.chip, grupo === g && s.chipOn]}>
@@ -122,6 +127,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
             />
           </View>
         )}
+        </View>
       </SafeAreaView>
     </Modal>
   );

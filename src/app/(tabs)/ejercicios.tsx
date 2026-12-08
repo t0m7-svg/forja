@@ -3,9 +3,10 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { leerEjercicios, leerSesiones } from '@/lib/almacen';
-import { C } from '@/lib/estilo';
-import { GRUPOS, MUSCULOS, type Ejercicio, type Musculo } from '@/lib/tipos';
+import { C, centrado } from '@/lib/estilo';
+import { GRUPOS, MUSCULOS, type Categoria, type Ejercicio, type Musculo } from '@/lib/tipos';
 
 const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -14,6 +15,7 @@ export default function Ejercicios() {
   const [veces, setVeces] = useState<Record<string, number>>({});
   const [busqueda, setBusqueda] = useState('');
   const [musculo, setMusculo] = useState<Musculo | null>(null);
+  const [categoria, setCategoria] = useState<Categoria | null>(null);
 
   useFocusEffect(useCallback(() => {
     leerEjercicios().then(setLista);
@@ -26,7 +28,7 @@ export default function Ejercicios() {
 
   const secciones = useMemo(() => {
     const q = sinTildes(busqueda.trim());
-    const coincide = (e: Ejercicio) => !q || sinTildes(e.nombre).includes(q);
+    const coincide = (e: Ejercicio) => (!categoria || e.categorias.includes(categoria)) && (!q || sinTildes(e.nombre).includes(q));
     if (musculo) {
       // Filtrando por músculo: primero donde trabaja como principal, luego donde ayuda.
       return [
@@ -35,20 +37,21 @@ export default function Ejercicios() {
       ].filter((x) => x.data.length > 0);
     }
     return GRUPOS.map((g) => ({ title: g, data: lista.filter((e) => e.grupo === g && coincide(e)) })).filter((x) => x.data.length > 0);
-  }, [lista, busqueda, musculo]);
+  }, [lista, busqueda, musculo, categoria]);
 
   return (
     <SectionList
       sections={secciones}
       keyExtractor={(e) => e.id}
       stickySectionHeadersEnabled={false}
-      contentContainerStyle={{ paddingBottom: 30 }}
+      contentContainerStyle={[{ paddingBottom: 30 }, centrado]}
       ListHeaderComponent={
         <View>
           <View style={s.buscador}>
             <Ionicons name="search" size={18} color={C.suave} />
             <TextInput style={s.input} placeholder="Buscar ejercicio" placeholderTextColor={C.suave} value={busqueda} onChangeText={setBusqueda} />
           </View>
+          <FiltroCategoria valor={categoria} onCambio={setCategoria} />
           <Text style={s.filtroTit}>Filtrar por músculo</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
             {[null, ...MUSCULOS].map((m) => (
@@ -77,7 +80,7 @@ export default function Ejercicios() {
 }
 
 const s = StyleSheet.create({
-  buscador: { flexDirection: 'row', alignItems: 'center', gap: 8, margin: 16, marginBottom: 12, paddingHorizontal: 12, backgroundColor: C.panel, borderRadius: 12 },
+  buscador: { flexDirection: 'row', alignItems: 'center', gap: 8, margin: 16, marginBottom: 4, paddingHorizontal: 12, backgroundColor: C.panel, borderRadius: 12 },
   input: { flex: 1, color: C.tinta, fontSize: 16, paddingVertical: 12 },
   filtroTit: { color: C.suave, fontSize: 12, fontWeight: '700', paddingHorizontal: 16, textTransform: 'uppercase' },
   chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 10 },

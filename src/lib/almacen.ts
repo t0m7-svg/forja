@@ -30,7 +30,7 @@ export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36
 
 // ---------- Ejercicios ----------
 export async function leerEjercicios(): Promise<Ejercicio[]> {
-  const propios = (await leer<Ejercicio[]>(K.propios, [])).map((e) => ({ ...e, primarios: e.primarios ?? [], secundarios: e.secundarios ?? [] }));
+  const propios = (await leer<Ejercicio[]>(K.propios, [])).map((e) => ({ ...e, primarios: e.primarios ?? [], secundarios: e.secundarios ?? [], categorias: e.categorias ?? ['Gimnasio'], descanso: e.descanso ?? 90 }));
   return [...EJERCICIOS_BASE, ...propios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 export async function crearEjercicio(e: Omit<Ejercicio, 'id' | 'propio'>): Promise<Ejercicio> {

@@ -10,12 +10,12 @@ import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { SelectorRPE } from '@/components/SelectorRPE';
 import { Boton } from '@/components/ui';
 import {
-  borrarEnCurso, guardarDescanso, guardarEnCurso, guardarPreguntarRpe, guardarSesion, leerDescanso, leerEjercicios,
+  borrarEnCurso, guardarEnCurso, guardarPreguntarRpe, guardarSesion, leerEjercicios,
   leerEnCurso, leerPreguntarRpe, leerSesiones, nuevoId,
 } from '@/lib/almacen';
 import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
-import { C } from '@/lib/estilo';
+import { C, centrado } from '@/lib/estilo';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
 import type { EntrenamientoEnCurso, Ejercicio, Serie, Sesion } from '@/lib/tipos';
 
@@ -25,9 +25,9 @@ export default function PantallaEntrenar() {
   const [historial, setHistorial] = useState<Sesion[]>([]);
   const [selector, setSelector] = useState(false);
   const [ahora, setAhora] = useState(Date.now());
-  // Descanso: hora en que termina (ms) y duración por defecto (segundos).
+  // Descanso: parte solo al marcar ✓. Guarda cuándo termina (ms) y cuánto dura en total (s).
   const [finDescanso, setFinDescanso] = useState<number | null>(null);
-  const [descanso, setDescanso] = useState(90);
+  const [totalDescanso, setTotalDescanso] = useState(90);
   const vibro = useRef(false);
   // Serie cuyo RPE se está anotando.
   const [rpeSel, setRpeSel] = useState<{ ei: number; si: number } | null>(null);
@@ -35,7 +35,7 @@ export default function PantallaEntrenar() {
 
   useEffect(() => {
     (async () => {
-      const [e, ej, h, d, p] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerDescanso(), leerPreguntarRpe()]);
+      const [e, ej, h, p] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe()]);
       setPreguntarRpe(p);
       if (!e) {
         router.back();
@@ -44,7 +44,6 @@ export default function PantallaEntrenar() {
       setEnt(e);
       setEjercicios(ej);
       setHistorial(h);
-      setDescanso(d);
     })();
   }, []);
 
@@ -106,7 +105,10 @@ export default function PantallaEntrenar() {
     }));
     if (marcando) {
       vibro.current = false;
-      setFinDescanso(Date.now() + descanso * 1000);
+      // Descanso sugerido según el ejercicio (multiarticulares pesados: más largo).
+      const seg = ejercicios.find((x) => x.id === ent!.ejercicios[ei].ejercicioId)?.descanso || 90;
+      setTotalDescanso(seg);
+      setFinDescanso(Date.now() + seg * 1000);
       if (preguntarRpe && serie.rpe == null) setRpeSel({ ei, si });
     }
   }
@@ -172,10 +174,9 @@ export default function PantallaEntrenar() {
   }
 
   function cambiarDescanso(delta: number) {
-    const nuevo = Math.max(15, Math.min(600, descanso + delta));
-    setDescanso(nuevo);
-    guardarDescanso(nuevo);
-    if (finDescanso) setFinDescanso(finDescanso + delta * 1000);
+    if (!finDescanso) return;
+    setFinDescanso(Math.max(Date.now() + 1000, finDescanso + delta * 1000));
+    setTotalDescanso((t) => Math.max(15, t + delta));
   }
 
   async function terminar() {
@@ -227,7 +228,7 @@ export default function PantallaEntrenar() {
 
   return (
     <SafeAreaView style={s.raiz} edges={['top', 'bottom']}>
-      <View style={s.cabecera}>
+      <View style={[s.cabecera, centrado]}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
           <Ionicons name="chevron-down" size={26} color={C.suave} />
         </Pressable>
@@ -236,7 +237,7 @@ export default function PantallaEntrenar() {
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[s.cont, centrado]} keyboardShouldPersistTaps="handled">
           <TextInput
             style={s.nombre}
             value={ent.nombre}
@@ -324,17 +325,27 @@ export default function PantallaEntrenar() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <View style={s.descanso}>
-        <Ionicons name="timer-outline" size={20} color={finDescanso ? C.acentoClaro : C.suave} />
-        <Text style={[s.descansoTxt, finDescanso ? { color: C.acentoClaro } : null]}>
-          {finDescanso ? `Descanso ${fmtReloj(restante)}` : `Descanso: ${fmtReloj(descanso)}`}
-        </Text>
-        <Pressable onPress={() => cambiarDescanso(-15)} style={s.dBtn}><Text style={s.dBtnTxt}>−15</Text></Pressable>
-        <Pressable onPress={() => cambiarDescanso(15)} style={s.dBtn}><Text style={s.dBtnTxt}>+15</Text></Pressable>
-        {finDescanso && (
-          <Pressable onPress={() => setFinDescanso(null)} style={s.dBtn}><Text style={s.dBtnTxt}>Saltar</Text></Pressable>
-        )}
-      </View>
+      {finDescanso ? (
+        <View style={s.descansoOn}>
+          <View style={[s.barra, { width: `${Math.max(0, Math.min(100, (restante / totalDescanso) * 100))}%` }]} />
+          <View style={[centrado, s.descansoFila]}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.descansoEtq}>DESCANSO</Text>
+              <Text style={s.descansoReloj}>{fmtReloj(restante)}</Text>
+            </View>
+            <Pressable onPress={() => cambiarDescanso(-15)} style={s.dBtn}><Text style={s.dBtnTxt}>−15</Text></Pressable>
+            <Pressable onPress={() => cambiarDescanso(15)} style={s.dBtn}><Text style={s.dBtnTxt}>+15</Text></Pressable>
+            <Pressable onPress={() => setFinDescanso(null)} style={[s.dBtn, s.dBtnSaltar]}><Text style={s.dBtnTxt}>Saltar</Text></Pressable>
+          </View>
+        </View>
+      ) : (
+        <View style={s.descanso}>
+          <View style={[centrado, s.descansoFila]}>
+            <Ionicons name="timer-outline" size={18} color={C.suave} />
+            <Text style={s.descansoTxt}>El descanso parte solo al marcar ✓ una serie</Text>
+          </View>
+        </View>
+      )}
 
       <SelectorRPE
         visible={rpeSel != null}
@@ -344,6 +355,7 @@ export default function PantallaEntrenar() {
         onPreguntar={(v) => { setPreguntarRpe(v); guardarPreguntarRpe(v); }}
         onElegir={ponerRpe}
         onCerrar={() => setRpeSel(null)}
+        descanso={finDescanso ? fmtReloj(restante) : undefined}
       />
       <SelectorEjercicios visible={selector} onCerrar={() => setSelector(false)} onElegir={agregarEjercicios} />
     </SafeAreaView>
@@ -380,8 +392,14 @@ const s = StyleSheet.create({
   masSerie: { paddingVertical: 10, alignItems: 'center', backgroundColor: C.panel2, borderRadius: 8, marginTop: 4 },
   masSerieTxt: { color: C.tinta, fontWeight: '600' },
   ayuda: { color: C.suave, fontSize: 12, textAlign: 'center' },
-  descanso: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.linea, backgroundColor: C.panel },
-  descansoTxt: { flex: 1, color: C.suave, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  descanso: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.linea, backgroundColor: C.panel },
+  descansoFila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  descansoTxt: { flex: 1, color: C.suave, fontSize: 14 },
+  descansoOn: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: C.acentoSuave, borderTopWidth: 2, borderTopColor: C.acento, overflow: 'hidden' },
+  barra: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(139,92,246,0.25)' },
+  descansoEtq: { color: C.acentoClaro, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  descansoReloj: { color: C.tinta, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  dBtnSaltar: { backgroundColor: C.acento },
   dBtn: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.panel2, borderRadius: 8 },
   dBtnTxt: { color: C.tinta, fontWeight: '600' },
 });

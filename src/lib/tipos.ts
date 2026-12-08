@@ -2,21 +2,29 @@
 
 export type Grupo =
   | 'Pecho' | 'Espalda' | 'Hombros' | 'Bíceps' | 'Tríceps'
-  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cardio' | 'Otro';
+  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Cardio' | 'Otro';
 
-export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cardio', 'Otro'];
+export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Cardio', 'Otro'];
+
+// Dónde o cómo se entrena. Un ejercicio puede estar en varias categorías.
+export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional';
+export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' }[] = [
+  { id: 'Gimnasio', nombre: 'Gimnasio', icono: 'barbell' },
+  { id: 'Casa', nombre: 'Casa', icono: 'home' },
+  { id: 'Funcional', nombre: 'Entrenamiento funcional', icono: 'flash' },
+];
 
 export type Musculo =
   | 'Pectoral' | 'Deltoide anterior' | 'Deltoide lateral' | 'Deltoide posterior'
   | 'Dorsal ancho' | 'Trapecio' | 'Romboides' | 'Erectores espinales'
-  | 'Bíceps' | 'Braquial' | 'Braquiorradial' | 'Tríceps'
+  | 'Bíceps' | 'Braquial' | 'Braquiorradial' | 'Tríceps' | 'Antebrazos'
   | 'Cuádriceps' | 'Isquiotibiales' | 'Glúteo mayor' | 'Glúteo medio' | 'Aductores' | 'Gemelos'
   | 'Recto abdominal' | 'Oblicuos' | 'Flexores de cadera' | 'Core';
 
 export const MUSCULOS: Musculo[] = [
   'Pectoral', 'Deltoide anterior', 'Deltoide lateral', 'Deltoide posterior',
   'Dorsal ancho', 'Trapecio', 'Romboides', 'Erectores espinales',
-  'Bíceps', 'Braquial', 'Braquiorradial', 'Tríceps',
+  'Bíceps', 'Braquial', 'Braquiorradial', 'Tríceps', 'Antebrazos',
   'Cuádriceps', 'Isquiotibiales', 'Glúteo mayor', 'Glúteo medio', 'Aductores', 'Gemelos',
   'Recto abdominal', 'Oblicuos', 'Flexores de cadera', 'Core',
 ];
@@ -30,6 +38,8 @@ export type Ejercicio = {
   secundarios: Musculo[]; // músculos que ayudan o estabilizan
   tecnica?: string[]; // claves de técnica
   video?: string; // código del video de técnica en YouTube (lo que va después de watch?v=)
+  categorias: Categoria[]; // Gimnasio, Casa y/o Funcional
+  descanso: number; // descanso sugerido entre series, en segundos
   propio?: boolean; // creado por la persona
 };
 

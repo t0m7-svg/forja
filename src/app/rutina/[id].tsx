@@ -8,7 +8,7 @@ import { Boton } from '@/components/ui';
 import { borrarRutina, guardarRutina, leerEjercicios, leerRutinas, nuevoId } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
-import { C } from '@/lib/estilo';
+import { C, centrado } from '@/lib/estilo';
 import type { Ejercicio, Rutina } from '@/lib/tipos';
 
 // Crear (id = "nueva") o editar una rutina.
@@ -57,7 +57,7 @@ export default function EditarRutina() {
   return (
     <>
       <Stack.Screen options={{ title: esNueva ? 'Nueva rutina' : 'Editar rutina' }} />
-      <ScrollView contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[s.cont, centrado]} keyboardShouldPersistTaps="handled">
         <TextInput
           style={s.nombre}
           value={rutina.nombre}

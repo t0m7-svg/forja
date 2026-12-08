@@ -7,11 +7,13 @@ App para iPhone y Android hecha con **Expo** (React Native + TypeScript). Armas 
 ## Qué hace esta primera versión
 
 - **Rutinas**: plantillas con ejercicios y número de series. Hay dos de ejemplo (Torso y Pierna) para partir.
-- **Entrenamiento en vivo**: cronómetro, tabla de series con kg, reps y **RPE**, columna **Anterior** con lo que hiciste la última vez, botón ✓ para marcar cada serie, temporizador de descanso (con vibración) y opción de agregar ejercicios o series sobre la marcha. Si cierras la app, el entrenamiento sigue ahí.
+- **Entrenamiento en vivo**: cronómetro, tabla de series con kg, reps y **RPE**, columna **Anterior** con lo que hiciste la última vez, botón ✓ para marcar cada serie, temporizador de descanso que **parte solo al marcar ✓** según el ejercicio (con vibración) y opción de agregar ejercicios o series sobre la marcha. Si cierras la app, el entrenamiento sigue ahí.
 - **RPE y RIR**: al marcar una serie, la app te pregunta qué tan dura fue (RPE 1 a 10) y muestra las repeticiones en reserva (RIR) equivalentes. Se puede desactivar la pregunta.
 - **Historial**: cada entrenamiento con fecha, duración, volumen (kg × reps) y series. Marca 🏆 cuando superas tu récord.
-- **Ejercicios**: biblioteca de 44 ejercicios en español con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, botón para **ver videos en YouTube**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
-- Todos los datos se guardan **en el teléfono** (no hay cuentas todavía).
+- **Categorías**: Gimnasio, Casa y Entrenamiento funcional, para filtrar ejercicios según dónde entrenas.
+- **Ejercicios**: biblioteca de 70 ejercicios en español (incluye ejercicios para casa y funcionales) con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, un **video de técnica** elegido para cada uno, **descanso sugerido**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
+- Funciona en **celular, tablet y computador** (en pantallas grandes el contenido se centra y las rutinas se ven en 2 columnas). En el computador: `npx expo start` y presiona `w`.
+- Todos los datos se guardan **en el dispositivo** (no hay cuentas todavía), así que el teléfono y el computador no comparten historial.
 
 ## RPE y RIR: cómo usarlos
 
@@ -106,7 +108,7 @@ Cada vez que guardas un archivo en VS Code, la app del teléfono se actualiza so
 - Una serie cuenta solo si la marcas con ✓. Si dejas kg o reps vacíos, al marcar se usa lo de la vez anterior (el número gris).
 - Para plancha y cardio se anotan segundos o minutos en la columna "reps".
 - 1RM estimado con la fórmula de Epley: kg × (1 + reps / 30).
-- Descanso por defecto: 1:30. Se ajusta con −15 / +15 y queda guardado.
+- Descanso sugerido por ejercicio: 2-2:30 min en básicos pesados (sentadilla, peso muerto, press), 1:30 en aislamiento, 30-60 s en core y circuitos. Se ajusta con −15 / +15 mientras corre.
 
 ## Próximos pasos posibles
 

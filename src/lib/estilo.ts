@@ -13,3 +13,8 @@ export const C = {
   okSuave: '#14301f',
   peligro: '#ff4d6a',
 };
+
+// En tablet y computador el contenido no se estira de borde a borde:
+// se centra con un ancho máximo cómodo de leer.
+export const ANCHO_MAX = 760;
+export const centrado = { width: '100%', maxWidth: ANCHO_MAX, alignSelf: 'center' } as const;

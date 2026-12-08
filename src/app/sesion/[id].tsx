@@ -6,7 +6,7 @@ import { Boton, Tarjeta } from '@/components/ui';
 import { borrarSesion, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { fmtDuracion, fmtFecha, fmtKg, nombreDe, seriesSesion, unoRM, volumenSesion } from '@/lib/calculos';
 import { confirmar } from '@/lib/confirmar';
-import { C } from '@/lib/estilo';
+import { C, centrado } from '@/lib/estilo';
 import { colorRpe, fmtRpe, rirDe } from '@/lib/rpe';
 import type { Ejercicio, Sesion } from '@/lib/tipos';
 
@@ -39,7 +39,7 @@ export default function DetalleSesion() {
   }
 
   return (
-    <ScrollView contentContainerStyle={s.cont}>
+    <ScrollView contentContainerStyle={[s.cont, centrado]}>
       <Text style={s.fecha}>{fmtFecha(sesion.inicio)}</Text>
       <Text style={s.nombre}>{sesion.nombre}</Text>
       <View style={s.datos}>

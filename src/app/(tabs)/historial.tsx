@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Vacio } from '@/components/ui';
 import { leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { fmtDuracion, fmtFecha, fmtKg, nombreDe, seriesSesion, volumenSesion } from '@/lib/calculos';
-import { C } from '@/lib/estilo';
+import { C, centrado } from '@/lib/estilo';
 import type { Ejercicio, Sesion } from '@/lib/tipos';
 
 export default function Historial() {
@@ -21,7 +21,7 @@ export default function Historial() {
     <FlatList
       data={sesiones}
       keyExtractor={(x) => x.id}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={[{ padding: 16, gap: 12 }, centrado]}
       ListEmptyComponent={<Vacio icono="calendar-outline" titulo="Aún no hay entrenamientos" texto="Cuando termines tu primer entrenamiento aparecerá aquí." />}
       renderItem={({ item }) => (
         <Pressable onPress={() => router.push(`/sesion/${item.id}`)} style={s.tarjeta}>
