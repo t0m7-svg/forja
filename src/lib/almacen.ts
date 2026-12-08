@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { EJERCICIOS_BASE } from './ejercicios';
-import type { EntrenamientoEnCurso, Ejercicio, Rutina, Sesion } from './tipos';
+import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from './tipos';
 
 // Por ahora todo se guarda en el teléfono (AsyncStorage).
 // Más adelante se puede pasar a una base de datos en la nube (por ejemplo Supabase).
@@ -12,6 +12,9 @@ const K = {
   enCurso: 'forja.en-curso.v1',
   descanso: 'forja.descanso.v1',
   preguntarRpe: 'forja.preguntar-rpe.v1',
+  atletas: 'forja.atletas.v1',
+  grupos: 'forja.grupos.v1',
+  planes: 'forja.planes.v1',
 };
 
 async function leer<T>(clave: string, porDefecto: T): Promise<T> {
@@ -77,3 +80,24 @@ export const leerDescanso = () => leer<number>(K.descanso, 90);
 export const guardarDescanso = (seg: number) => escribir(K.descanso, seg);
 export const leerPreguntarRpe = () => leer<boolean>(K.preguntarRpe, true);
 export const guardarPreguntarRpe = (v: boolean) => escribir(K.preguntarRpe, v);
+
+// ---------- Lista genérica con id (atletas, grupos, planes) ----------
+function lista<T extends { id: string }>(clave: string) {
+  const leerL = () => leer<T[]>(clave, []);
+  return {
+    leer: leerL,
+    async guardar(x: T) {
+      const l = await leerL();
+      const i = l.findIndex((y) => y.id === x.id);
+      if (i >= 0) l[i] = x;
+      else l.push(x);
+      await escribir(clave, l);
+    },
+    async borrar(id: string) {
+      await escribir(clave, (await leerL()).filter((y) => y.id !== id));
+    },
+  };
+}
+export const atletas = lista<Atleta>(K.atletas);
+export const grupos = lista<GrupoAtletas>(K.grupos);
+export const planes = lista<Macrociclo>(K.planes);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GraficoLinea } from '@/components/GraficoLinea';
 import { fmtKg, seriesSesion, volumenSesion } from '@/lib/calculos';
 import { C } from '@/lib/estilo';
 import type { Sesion } from '@/lib/tipos';
@@ -12,7 +13,6 @@ const METRICAS: { id: Metrica; nombre: string; unidad: string }[] = [
   { id: 'minutos', nombre: 'Minutos', unidad: 'min' },
 ];
 const RANGOS = [14, 30];
-const ALTO = 150;
 
 const DIA = 86400000;
 const claveDia = (ms: number) => {
@@ -25,11 +25,12 @@ const fmtCorto = (ms: number) => {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 };
 
-// Gráfico de barras: cuánto entrenaste cada día (volumen = kg × reps, series o minutos).
+// Gráfico de líneas y puntos: cuánto entrenaste cada día (volumen = kg × reps, series o minutos).
 export function GraficoDiario({ sesiones }: { sesiones: Sesion[] }) {
   const [metrica, setMetrica] = useState<Metrica>('volumen');
   const [rango, setRango] = useState(14);
   const [sel, setSel] = useState<number | null>(null);
+  const [modo, setModo] = useState<'linea' | 'dispersion'>('linea');
 
   const dias = useMemo(() => {
     const porDia: Record<string, number> = {};
@@ -47,8 +48,8 @@ export function GraficoDiario({ sesiones }: { sesiones: Sesion[] }) {
   }, [sesiones, metrica, rango]);
 
   const m = METRICAS.find((x) => x.id === metrica)!;
-  const tope = Math.max(1, ...dias.map((d) => d.v));
   const conEntreno = dias.filter((d) => d.v > 0);
+  const puntos = conEntreno;
   const total = conEntreno.reduce((t, d) => t + d.v, 0);
   const promedio = conEntreno.length ? total / conEntreno.length : 0;
   const elegido = sel != null ? dias[sel] : null;
@@ -92,31 +93,28 @@ export function GraficoDiario({ sesiones }: { sesiones: Sesion[] }) {
         )}
       </View>
 
-      <View style={s.grafico}>
-        <View style={s.guia}>
-          <Text style={s.guiaTxt}>{fmt(tope)}</Text>
-        </View>
-        <View style={s.barras}>
-          {dias.map((d, i) => {
-            const on = sel === i;
-            return (
-              <Pressable key={d.ms} onPress={() => setSel(on ? null : i)} style={s.col} hitSlop={2}>
-                {d.v > 0 ? (
-                  <View style={[s.barra, { height: Math.max(4, (d.v / tope) * ALTO) }, on && s.barraOn]} />
-                ) : (
-                  <View style={[s.vacio, on && { backgroundColor: C.suave }]} />
-                )}
-              </Pressable>
-            );
-          })}
+      <GraficoLinea
+        series={[{ puntos: puntos.map((p) => ({ x: p.ms, y: p.v })), color: C.acento }]}
+        modo={modo}
+        xMin={dias[0].ms}
+        xMax={dias[dias.length - 1].ms}
+        desdeCero
+        elegido={elegido ? puntos.indexOf(elegido) : null}
+        onElegir={(i) => setSel(i == null ? null : dias.indexOf(puntos[i]))}
+        fmtY={(n) => (metrica === 'volumen' && n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)))}
+        etiquetasX={[fmtCorto(dias[0].ms), fmtCorto(dias[Math.floor(dias.length / 2)].ms), 'Hoy']}
+      />
+      <View style={s.fila}>
+        <Text style={[s.nota, { flex: 1, marginRight: 8 }]}>Cada punto es un día entrenado. Toca uno para ver su valor.</Text>
+        <View style={s.segmento}>
+          {(['linea', 'dispersion'] as const).map((x) => (
+            <Pressable key={x} onPress={() => setModo(x)} style={[s.seg, modo === x && s.segOn]}>
+              <Text style={[s.segTxt, modo === x && s.segTxtOn]}>{x === 'linea' ? 'Líneas' : 'Puntos'}</Text>
+            </Pressable>
+          ))}
         </View>
       </View>
-      <View style={s.eje}>
-        <Text style={s.ejeTxt}>{fmtCorto(dias[0].ms)}</Text>
-        <Text style={s.ejeTxt}>{fmtCorto(dias[Math.floor(dias.length / 2)].ms)}</Text>
-        <Text style={s.ejeTxt}>Hoy</Text>
-      </View>
-      <Text style={s.nota}>Toca una barra para ver ese día. El volumen es la suma de kg × repeticiones de las series hechas.</Text>
+      <Text style={s.nota}>El volumen es la suma de kg × repeticiones de las series hechas.</Text>
     </View>
   );
 }
@@ -134,15 +132,5 @@ const s = StyleSheet.create({
   grande: { color: C.turquesa, fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
   unidad: { color: C.suave, fontSize: 15, fontWeight: '600' },
   sub: { color: C.suave, fontSize: 13, textTransform: 'none' },
-  grafico: { height: ALTO + 18, justifyContent: 'flex-end' },
-  guia: { position: 'absolute', top: 18, left: 0, right: 0, borderTopWidth: 1, borderTopColor: C.linea, borderStyle: 'dashed' },
-  guiaTxt: { position: 'absolute', right: 0, top: -16, color: C.suave, fontSize: 10 },
-  barras: { flexDirection: 'row', alignItems: 'flex-end', height: ALTO, gap: 2, borderBottomWidth: 1, borderBottomColor: C.linea },
-  col: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  barra: { width: '100%', maxWidth: 22, backgroundColor: C.acento, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  barraOn: { backgroundColor: C.turquesa },
-  vacio: { width: 4, height: 2, borderRadius: 1, backgroundColor: C.linea },
-  eje: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -6 },
-  ejeTxt: { color: C.suave, fontSize: 11 },
   nota: { color: C.suave, fontSize: 12, lineHeight: 17 },
 });

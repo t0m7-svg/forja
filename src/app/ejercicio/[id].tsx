@@ -4,13 +4,16 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { GraficoLinea } from '@/components/GraficoLinea';
 import { Boton, Tarjeta } from '@/components/ui';
-import { leerEjercicios, leerSesiones } from '@/lib/almacen';
+import { FiltroAtleta } from '@/components/Selectores';
+import { atletas as atletasDB, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { fmtFecha, fmtKg, fmtReloj, unoRM, volumen } from '@/lib/calculos';
 import { C, centrado } from '@/lib/estilo';
 import { IMAGENES } from '@/lib/imagenes';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
-import { CATEGORIAS, type Ejercicio, type Serie } from '@/lib/tipos';
+import { sesionesDe } from '@/lib/iniciar';
+import { type Atleta, CATEGORIAS, type Ejercicio, type Serie, type Sesion } from '@/lib/tipos';
 
 type Registro = { fecha: number; series: Serie[] };
 
@@ -19,14 +22,24 @@ export default function DetalleEjercicio() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [ej, setEj] = useState<Ejercicio | null>(null);
   const [regs, setRegs] = useState<Registro[]>([]);
+  const [todas, setTodas] = useState<Sesion[]>([]);
+  const [atletas, setAtletas] = useState<Atleta[]>([]);
+  const [quien, setQuien] = useState<string | undefined | 'todos'>(undefined);
   const [foto, setFoto] = useState(0);
+  const [sel, setSel] = useState<number | null>(null);
 
   useEffect(() => {
     leerEjercicios().then((l) => setEj(l.find((e) => e.id === id) ?? null));
-    leerSesiones().then((ss) =>
-      setRegs(ss.flatMap((x) => x.ejercicios.filter((e) => e.ejercicioId === id).map((e) => ({ fecha: x.inicio, series: e.series }))))
-    );
+    leerSesiones().then(setTodas);
+    atletasDB.leer().then(setAtletas);
   }, [id]);
+
+  // Récords del atleta elegido (por defecto, tú).
+  useEffect(() => {
+    const ss = sesionesDe(todas, quien === 'todos' ? undefined : quien);
+    setRegs(ss.flatMap((x) => x.ejercicios.filter((e) => e.ejercicioId === id).map((e) => ({ fecha: x.inicio, series: e.series }))));
+    setSel(null);
+  }, [todas, quien, id]);
 
   // Alterna entre la foto inicial y la final, como una animación simple.
   const imgs = id ? IMAGENES[id] : undefined;
@@ -43,15 +56,17 @@ export default function DetalleEjercicio() {
     Linking.openURL(`https://www.youtube.com/results?search_query=${q}`);
   }
 
-  const todas = regs.flatMap((r) => r.series);
-  const maxPeso = todas.length ? Math.max(...todas.map((x) => x.kg)) : 0;
-  const max1RM = todas.length ? Math.max(...todas.map(unoRM)) : 0;
-  const maxReps = todas.length ? Math.max(...todas.map((x) => x.reps)) : 0;
+  const series = regs.flatMap((r) => r.series);
+  const maxPeso = series.length ? Math.max(...series.map((x) => x.kg)) : 0;
+  const max1RM = series.length ? Math.max(...series.map(unoRM)) : 0;
+  const maxReps = series.length ? Math.max(...series.map((x) => x.reps)) : 0;
   const maxVol = regs.length ? Math.max(...regs.map((r) => volumen(r.series))) : 0;
 
-  // Gráfico simple: mejor 1RM estimado de las últimas 12 sesiones (de más antigua a más reciente).
-  const puntos = regs.slice(0, 12).reverse().map((r) => ({ fecha: r.fecha, v: Math.max(...r.series.map(unoRM)) }));
-  const tope = Math.max(1, ...puntos.map((p) => p.v));
+  // Gráfico de líneas: mejor 1RM estimado y peso máximo de las últimas 20 sesiones (de más antigua a más reciente).
+  const puntos = regs.slice(0, 20).reverse().map((r) => ({
+    fecha: r.fecha, v: Math.max(...r.series.map(unoRM)), kg: Math.max(...r.series.map((x) => x.kg)),
+  }));
+  const fmtCorto = (ms: number) => `${new Date(ms).getDate()}/${new Date(ms).getMonth() + 1}`;
 
   return (
     <>
@@ -103,7 +118,8 @@ export default function DetalleEjercicio() {
 
         {ej && <Boton titulo={ej.video ? 'Ver video de técnica' : 'Buscar videos de técnica'} icono="logo-youtube" variante="secundario" onPress={verVideo} />}
 
-        <Text style={s.h3}>Tus récords</Text>
+        <Text style={s.h3}>{quien ? `Récords de ${atletas.find((a) => a.id === quien)?.nombre ?? ''}` : 'Tus récords'}</Text>
+        {atletas.length > 0 && <FiltroAtleta atletas={atletas} valor={quien} onCambiar={setQuien} conTodos={false} />}
         {regs.length === 0 ? (
           <Text style={s.nota}>Cuando hagas este ejercicio verás aquí tus récords y tu progreso.</Text>
         ) : (
@@ -117,14 +133,20 @@ export default function DetalleEjercicio() {
 
             <Tarjeta estilo={{ gap: 10 }}>
               <Text style={s.h3}>Progreso (1RM estimado)</Text>
-              <View style={s.grafico}>
-                {puntos.map((p, i) => (
-                  <View key={i} style={s.colWrap}>
-                    <Text style={s.colVal}>{Math.round(p.v)}</Text>
-                    <View style={[s.col, { height: `${Math.max(6, (p.v / tope) * 85)}%` }]} />
-                  </View>
-                ))}
-              </View>
+              <GraficoLinea
+                series={[
+                  { puntos: puntos.map((p, k) => ({ x: k, y: p.v })), color: C.acento, nombre: '1RM estimado' },
+                  { puntos: puntos.map((p, k) => ({ x: k, y: p.kg })), color: C.turquesa, nombre: 'Peso máximo', punteada: true },
+                ]}
+                elegido={sel}
+                onElegir={setSel}
+                etiquetasX={puntos.length ? [fmtCorto(puntos[0].fecha), '', fmtCorto(puntos[puntos.length - 1].fecha)] : undefined}
+              />
+              {sel != null && puntos[sel] && (
+                <Text style={s.sel}>
+                  {fmtFecha(puntos[sel].fecha)}: 1RM {fmtKg(puntos[sel].v)} kg · peso máximo {fmtKg(puntos[sel].kg)} kg
+                </Text>
+              )}
               <Text style={s.nota}>
                 El 1RM estimado es el peso que podrías levantar una sola vez (fórmula de Epley). Si anotas el RPE, se suman
                 las repeticiones en reserva y la estimación es más precisa.
@@ -180,10 +202,7 @@ const s = StyleSheet.create({
   datoN: { color: C.turquesa, fontSize: 20, fontWeight: '800' },
   datoT: { color: C.suave, fontSize: 12, marginTop: 2 },
   h3: { color: C.tinta, fontSize: 17, fontWeight: '700' },
-  grafico: { flexDirection: 'row', alignItems: 'flex-end', height: 140, gap: 6 },
-  colWrap: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center', gap: 4 },
-  col: { width: '100%', maxWidth: 28, backgroundColor: C.acento, borderRadius: 4 },
-  colVal: { color: C.turquesa, fontSize: 10, fontWeight: '700' },
+  sel: { color: C.turquesa, fontSize: 13, fontWeight: '700' },
   nota: { color: C.suave, fontSize: 12, lineHeight: 17 },
   fecha: { color: C.acentoClaro, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
   series: { color: C.tinta, fontSize: 15, fontVariant: ['tabular-nums'] },

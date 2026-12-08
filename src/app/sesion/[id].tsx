@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Boton, Tarjeta } from '@/components/ui';
-import { borrarSesion, leerEjercicios, leerSesiones } from '@/lib/almacen';
+import { atletas as atletasDB, borrarSesion, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { fmtDuracion, fmtFecha, fmtKg, nombreDe, seriesSesion, unoRM, volumenSesion } from '@/lib/calculos';
 import { confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import { colorRpe, fmtRpe, rirDe } from '@/lib/rpe';
+import { sesionesDe } from '@/lib/iniciar';
 import type { Ejercicio, Sesion } from '@/lib/tipos';
 
 export default function DetalleSesion() {
@@ -15,17 +16,23 @@ export default function DetalleSesion() {
   const [sesion, setSesion] = useState<Sesion | null>(null);
   const [todas, setTodas] = useState<Sesion[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
+  const [atleta, setAtleta] = useState<string | null>(null);
 
   useEffect(() => {
     leerSesiones().then((l) => { setTodas(l); setSesion(l.find((x) => x.id === id) ?? null); });
     leerEjercicios().then(setEjercicios);
+    Promise.all([leerSesiones(), atletasDB.leer()]).then(([l, a]) => {
+      const aid = l.find((x) => x.id === id)?.atletaId;
+      setAtleta(aid ? a.find((x) => x.id === aid)?.nombre ?? 'Atleta' : null);
+    });
   }, [id]);
 
   if (!sesion) return null;
 
   // ¿Es récord? Comparamos el mejor 1RM estimado con todas las sesiones anteriores.
   function esRecord(ejercicioId: string, valor: number) {
-    const previos = todas
+    // Solo se compara con el mismo atleta.
+    const previos = sesionesDe(todas, sesion!.atletaId)
       .filter((x) => x.inicio < sesion!.inicio)
       .flatMap((x) => x.ejercicios.filter((e) => e.ejercicioId === ejercicioId).flatMap((e) => e.series));
     return previos.length > 0 && valor > Math.max(...previos.map(unoRM));
@@ -40,7 +47,7 @@ export default function DetalleSesion() {
 
   return (
     <ScrollView contentContainerStyle={[s.cont, centrado]}>
-      <Text style={s.fecha}>{fmtFecha(sesion.inicio)}</Text>
+      <Text style={s.fecha}>{fmtFecha(sesion.inicio)}{atleta ? `  ·  ${atleta}` : ''}</Text>
       <Text style={s.nombre}>{sesion.nombre}</Text>
       <View style={s.datos}>
         <Dato n={fmtDuracion(sesion.fin - sesion.inicio)} t="Duración" />

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,14 +10,15 @@ import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { SelectorRPE } from '@/components/SelectorRPE';
 import { Boton } from '@/components/ui';
 import {
-  borrarEnCurso, guardarEnCurso, guardarPreguntarRpe, guardarSesion, leerEjercicios,
+  atletas as atletasDB, borrarEnCurso, guardarEnCurso, guardarPreguntarRpe, guardarSesion, leerEjercicios,
   leerEnCurso, leerPreguntarRpe, leerSesiones, nuevoId,
 } from '@/lib/almacen';
 import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
-import type { EntrenamientoEnCurso, Ejercicio, Serie, Sesion } from '@/lib/tipos';
+import { sesionesDe } from '@/lib/iniciar';
+import type { Atleta, EjercicioEnCurso, EntrenamientoEnCurso, Ejercicio, Serie, Sesion } from '@/lib/tipos';
 
 export default function PantallaEntrenar() {
   const [ent, setEnt] = useState<EntrenamientoEnCurso | null>(null);
@@ -32,11 +33,14 @@ export default function PantallaEntrenar() {
   // Serie cuyo RPE se está anotando.
   const [rpeSel, setRpeSel] = useState<{ ei: number; si: number } | null>(null);
   const [preguntarRpe, setPreguntarRpe] = useState(true);
+  const [atletas, setAtletas] = useState<Atleta[]>([]);
+  const [elegirAtleta, setElegirAtleta] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const [e, ej, h, p] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe()]);
+      const [e, ej, h, p, a] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe(), atletasDB.leer()]);
       setPreguntarRpe(p);
+      setAtletas(a);
       if (!e) {
         router.back();
         return;
@@ -62,6 +66,51 @@ export default function PantallaEntrenar() {
     }
   }, [finDescanso, restante]);
 
+  // Historial del atleta que se está mostrando (para la columna Anterior).
+  const hist = sesionesDe(historial, ent?.atletaId);
+  const nombreAtleta = (id?: string) => (id ? atletas.find((a) => a.id === id)?.nombre ?? 'Atleta' : 'Yo');
+  // Todos los que entrenan juntos, en orden fijo (Yo primero, después por nombre).
+  const participantes = ent
+    ? [{ atletaId: ent.atletaId, ejercicios: ent.ejercicios }, ...(ent.otros ?? [])].sort((a, b) =>
+      a.atletaId == null ? -1 : b.atletaId == null ? 1 : nombreAtleta(a.atletaId).localeCompare(nombreAtleta(b.atletaId), 'es'))
+    : [];
+
+  // Cambia el atleta que se ve en pantalla (los datos de los demás quedan guardados en "otros").
+  function cambiarAtleta(id?: string) {
+    setRpeSel(null);
+    actualizar((e) => {
+      if (e.atletaId === id) return e;
+      const otros = [...(e.otros ?? [])];
+      const i = otros.findIndex((o) => o.atletaId === id);
+      if (i < 0) return e;
+      const elegido = otros[i];
+      otros[i] = { atletaId: e.atletaId, ejercicios: e.ejercicios };
+      return { ...e, atletaId: elegido.atletaId, ejercicios: elegido.ejercicios, otros };
+    });
+  }
+
+  // Suma un atleta al entrenamiento con los mismos ejercicios y series, usando SUS pesos anteriores.
+  function sumarAtleta(id?: string) {
+    setElegirAtleta(false);
+    const suyo = sesionesDe(historial, id);
+    actualizar((e) => ({
+      ...e,
+      otros: [...(e.otros ?? []), {
+        atletaId: id,
+        ejercicios: e.ejercicios.map((x) => {
+          const ult = ultimasSeries(suyo, x.ejercicioId);
+          return {
+            ejercicioId: x.ejercicioId,
+            series: x.series.map((_, i) => {
+              const u = ult[i] ?? ult[ult.length - 1];
+              return { kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : '', hecha: false };
+            }),
+          };
+        }),
+      }],
+    }));
+  }
+
   // Cada cambio se guarda al tiro, así no pierdes nada si se cierra la app.
   function actualizar(cambio: (e: EntrenamientoEnCurso) => EntrenamientoEnCurso) {
     setEnt((prev) => {
@@ -86,7 +135,7 @@ export default function PantallaEntrenar() {
     const original = ent!.ejercicios[ei].series[si];
     const marcando = !original.hecha;
     // Si dejaste un campo vacío, se usa lo que hiciste la vez anterior (el texto gris).
-    const ant = ultimasSeries(historial, ent!.ejercicios[ei].ejercicioId)[si];
+    const ant = ultimasSeries(hist, ent!.ejercicios[ei].ejercicioId)[si];
     const serie = {
       ...original,
       kg: original.kg || (ant ? String(ant.kg).replace('.', ',') : ''),
@@ -159,17 +208,17 @@ export default function PantallaEntrenar() {
     });
   }
 
+  // En grupo, el ejercicio nuevo se agrega a todos los atletas.
   function agregarEjercicios(ids: string[]) {
     setSelector(false);
+    const nuevos = (atletaId?: string): EjercicioEnCurso[] => ids.map((id) => {
+      const u = ultimasSeries(sesionesDe(historial, atletaId), id)[0];
+      return { ejercicioId: id, series: [{ kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : '', hecha: false }] };
+    });
     actualizar((e) => ({
       ...e,
-      ejercicios: [
-        ...e.ejercicios,
-        ...ids.map((id) => {
-          const u = ultimasSeries(historial, id)[0];
-          return { ejercicioId: id, series: [{ kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : '', hecha: false }] };
-        }),
-      ],
+      ejercicios: [...e.ejercicios, ...nuevos(e.atletaId)],
+      otros: e.otros?.map((o) => ({ ...o, ejercicios: [...o.ejercicios, ...nuevos(o.atletaId)] })),
     }));
   }
 
@@ -181,37 +230,42 @@ export default function PantallaEntrenar() {
 
   async function terminar() {
     if (!ent) return;
-    const ejerciciosHechos = ent.ejercicios
+    const hechosDe = (lista: EjercicioEnCurso[]) => lista
       .map((x) => ({
         ejercicioId: x.ejercicioId,
         series: x.series.filter((s) => s.hecha).map<Serie>((s) => (s.rpe != null ? { kg: num(s.kg), reps: num(s.reps), rpe: s.rpe } : { kg: num(s.kg), reps: num(s.reps) })),
       }))
       .filter((x) => x.series.length > 0);
-    const pendientes = ent.ejercicios.reduce((t, x) => t + x.series.filter((s) => !s.hecha).length, 0);
+    const resultados = participantes.map((p) => ({ atletaId: p.atletaId, hechos: hechosDe(p.ejercicios) })).filter((r) => r.hechos.length > 0);
+    const pendientes = participantes.reduce((t, p) => t + p.ejercicios.reduce((a, x) => a + x.series.filter((s) => !s.hecha).length, 0), 0);
 
-    if (ejerciciosHechos.length === 0) {
+    if (resultados.length === 0) {
       if (await confirmar('No hay series marcadas', 'Marca con ✓ las series que hiciste. ¿Quieres descartar este entrenamiento?', 'Descartar')) {
         await borrarEnCurso();
         router.back();
       }
       return;
     }
-    const msj = pendientes > 0
+    const grupo = participantes.length > 1 ? ` Se guardará un registro para cada atleta (${resultados.map((r) => nombreAtleta(r.atletaId)).join(', ')}).` : '';
+    const msj = (pendientes > 0
       ? `Hay ${pendientes} ${pendientes === 1 ? 'serie sin marcar que no se guardará' : 'series sin marcar que no se guardarán'}.`
-      : '¡Buen trabajo! Se guardará en tu historial.';
+      : '¡Buen trabajo! Se guardará en el historial.') + grupo;
     if (!(await confirmar('¿Terminar entrenamiento?', msj, 'Terminar'))) return;
 
-    const sesion: Sesion = {
+    const fin = Date.now();
+    const sesiones: Sesion[] = resultados.map((r) => ({
       id: nuevoId(),
       nombre: ent.nombre.trim() || 'Entrenamiento',
       rutinaId: ent.rutinaId,
+      ...(r.atletaId ? { atletaId: r.atletaId } : {}),
       inicio: ent.inicio,
-      fin: Date.now(),
-      ejercicios: ejerciciosHechos,
-    };
-    await guardarSesion(sesion);
+      fin,
+      ejercicios: r.hechos,
+    }));
+    for (const s of sesiones) await guardarSesion(s);
     await borrarEnCurso();
-    router.replace(`/sesion/${sesion.id}`);
+    if (sesiones.length === 1) router.replace(`/sesion/${sesiones[0].id}`);
+    else router.replace('/historial');
   }
 
   async function descartar() {
@@ -247,8 +301,32 @@ export default function PantallaEntrenar() {
           />
           <Text style={s.resumen}>{hechas} series · {fmtKg(vol)} kg de volumen</Text>
 
+          {/* Quién está entrenando: toca un nombre para anotar sus series */}
+          {(participantes.length > 1 || atletas.length > 0) && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={s.atletas}>
+              {participantes.map((p) => {
+                const on = p.atletaId === ent.atletaId;
+                const n = p.ejercicios.reduce((t, x) => t + x.series.filter((z) => z.hecha).length, 0);
+                const total = p.ejercicios.reduce((t, x) => t + x.series.length, 0);
+                return (
+                  <Pressable key={p.atletaId ?? 'yo'} onPress={() => cambiarAtleta(p.atletaId)} style={[s.atleta, on && s.atletaOn]}>
+                    <Ionicons name={p.atletaId ? 'person' : 'person-circle'} size={16} color={on ? '#fff' : C.suave} />
+                    <Text style={[s.atletaTxt, on && { color: '#fff' }]}>{nombreAtleta(p.atletaId)}</Text>
+                    <Text style={[s.atletaN, on && { color: C.turquesa }]}>{n}/{total}</Text>
+                  </Pressable>
+                );
+              })}
+              {[undefined, ...atletas.map((a) => a.id)].some((id) => !participantes.some((p) => p.atletaId === id)) && (
+                <Pressable onPress={() => setElegirAtleta(true)} style={s.atleta}>
+                  <Ionicons name="person-add" size={16} color={C.acentoClaro} />
+                  <Text style={[s.atletaTxt, { color: C.acentoClaro }]}>Sumar</Text>
+                </Pressable>
+              )}
+            </ScrollView>
+          )}
+
           {ent.ejercicios.map((x, ei) => {
-            const anteriores = ultimasSeries(historial, x.ejercicioId);
+            const anteriores = ultimasSeries(hist, x.ejercicioId);
             return (
               <View key={`${x.ejercicioId}-${ei}`} style={s.bloque}>
                 <View style={s.ejCab}>
@@ -357,6 +435,20 @@ export default function PantallaEntrenar() {
         onCerrar={() => setRpeSel(null)}
         descanso={finDescanso ? fmtReloj(restante) : undefined}
       />
+      <Modal visible={elegirAtleta} transparent animationType="fade" onRequestClose={() => setElegirAtleta(false)}>
+        <Pressable style={s.fondoModal} onPress={() => setElegirAtleta(false)}>
+          <View style={s.modal}>
+            <Text style={s.modalTit}>Sumar al entrenamiento</Text>
+            {[undefined, ...atletas.map((a) => a.id)].filter((id) => !participantes.some((p) => p.atletaId === id)).map((id) => (
+              <Pressable key={id ?? 'yo'} onPress={() => sumarAtleta(id)} style={s.modalFila}>
+                <Ionicons name="person-add-outline" size={18} color={C.acentoClaro} />
+                <Text style={s.modalTxt}>{nombreAtleta(id)}</Text>
+              </Pressable>
+            ))}
+            <Text style={s.ayuda}>Cada atleta anota sus propios kg, reps y RPE. Crea atletas en la pestaña Atletas.</Text>
+          </View>
+        </Pressable>
+      </Modal>
       <SelectorEjercicios visible={selector} onCerrar={() => setSelector(false)} onElegir={agregarEjercicios} />
     </SafeAreaView>
   );
@@ -402,4 +494,14 @@ const s = StyleSheet.create({
   dBtnSaltar: { backgroundColor: C.acento },
   dBtn: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.panel2, borderRadius: 8 },
   dBtnTxt: { color: C.tinta, fontWeight: '600' },
+  atletas: { gap: 8 },
+  atleta: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea },
+  atletaOn: { backgroundColor: C.acento, borderColor: C.acentoClaro },
+  atletaTxt: { color: C.tinta, fontWeight: '700', fontSize: 14 },
+  atletaN: { color: C.suave, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  fondoModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
+  modal: { backgroundColor: C.panel, borderRadius: 18, padding: 18, gap: 6, borderWidth: 1, borderColor: C.linea, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  modalTit: { color: C.tinta, fontSize: 18, fontWeight: '800', marginBottom: 6 },
+  modalFila: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.linea },
+  modalTxt: { color: C.tinta, fontSize: 16 },
 });

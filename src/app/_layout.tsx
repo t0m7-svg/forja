@@ -28,6 +28,9 @@ export default function Layout() {
         <Stack.Screen name="entrenar" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="sesion/[id]" options={{ title: 'Entrenamiento' }} />
         <Stack.Screen name="ejercicio/[id]" options={{ title: 'Ejercicio' }} />
+        <Stack.Screen name="atleta/[id]" options={{ title: 'Atleta' }} />
+        <Stack.Screen name="grupo/[id]" options={{ title: 'Grupo', presentation: 'modal' }} />
+        <Stack.Screen name="plan/[id]" options={{ title: 'Macrociclo' }} />
       </Stack>
     </>
   );

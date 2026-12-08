@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Rutina, Serie, Sesion } from './tipos';
+import { desdePlantilla } from './periodizacion';
+import type { Atleta, GrupoAtletas, Macrociclo, Rutina, Serie, Sesion } from './tipos';
 
 // ---------------------------------------------------------------------------
 // Datos de prueba: un plan de 4 semanas (3 días por semana) con resultados
@@ -12,6 +13,15 @@ import type { Rutina, Serie, Sesion } from './tipos';
 const PREFIJO = 'demo-';
 const K_SESIONES = 'forja.sesiones.v1';
 const K_RUTINAS = 'forja.rutinas.v1';
+const K_ATLETAS = 'forja.atletas.v1';
+const K_GRUPOS = 'forja.grupos.v1';
+const K_PLANES = 'forja.planes.v1';
+
+// Dos atletas de ejemplo; "factor" ajusta sus pesos respecto a los tuyos.
+const ATLETAS_DEMO = [
+  { id: `demo-atleta-0`, nombre: 'Ana (ejemplo)', factor: 0.65 },
+  { id: `demo-atleta-1`, nombre: 'Benja (ejemplo)', factor: 1.15 },
+];
 
 type Plan = { ejercicioId: string; series: number; reps: number; kg: number; sube: number };
 type Dia = { nombre: string; ejercicios: Plan[] };
@@ -60,8 +70,8 @@ function azar(semilla: number) {
   return x - Math.floor(x);
 }
 
-function seriesDe(p: Plan, semana: number, semilla: number): Serie[] {
-  const kg = p.kg + p.sube * semana;
+function seriesDe(p: Plan, semana: number, semilla: number, factor = 1): Serie[] {
+  const kg = Math.round((p.kg + p.sube * semana) * factor * 2) / 2;
   const n = p.series;
   return Array.from({ length: n }, (_, i) => {
     // El RPE sube serie a serie por la fatiga y semana a semana por la carga (7 → 9,5).
@@ -72,7 +82,7 @@ function seriesDe(p: Plan, semana: number, semilla: number): Serie[] {
   });
 }
 
-function crearDemo(): { rutinas: Rutina[]; sesiones: Sesion[] } {
+function crearDemo() {
   const rutinas: Rutina[] = DIAS.map((d, i) => ({
     id: `${PREFIJO}rutina-${i}`,
     nombre: d.nombre,
@@ -102,9 +112,25 @@ function crearDemo(): { rutinas: Rutina[]; sesiones: Sesion[] } {
         fin: fecha.getTime() + duracionMin * 60_000,
         ejercicios: dia.ejercicios.map((p, j) => ({ ejercicioId: p.ejercicioId, series: seriesDe(p, semana, semilla * 7 + j) })),
       });
+      // Los atletas de ejemplo entrenan contigo en grupo los lunes y viernes.
+      if (d !== 1) {
+        ATLETAS_DEMO.forEach((a, k) => sesiones.push({
+          id: `${PREFIJO}${semana}-${d}-${k}`,
+          nombre: `${dia.nombre} · Grupo de ejemplo`,
+          rutinaId: rutinas[d].id,
+          atletaId: a.id,
+          inicio: fecha.getTime(),
+          fin: fecha.getTime() + duracionMin * 60_000,
+          ejercicios: dia.ejercicios.map((p, j) => ({ ejercicioId: p.ejercicioId, series: seriesDe(p, semana, semilla * 7 + j + 50 * (k + 1), a.factor) })),
+        }));
+      }
     });
   }
-  return { rutinas, sesiones };
+  const atletas: Atleta[] = ATLETAS_DEMO.map((a) => ({ id: a.id, nombre: a.nombre, notas: 'Atleta de ejemplo del plan de prueba.' }));
+  const grupos: GrupoAtletas[] = [{ id: `${PREFIJO}grupo`, nombre: 'Grupo de ejemplo', atletaIds: atletas.map((a) => a.id) }];
+  // Macrociclo de fuerza que empezó junto con el plan de prueba (vas en la semana 4).
+  const plan: Macrociclo = { ...desdePlantilla('fuerza', rutinas), id: `${PREFIJO}plan`, nombre: 'Fuerza · 12 semanas (ejemplo)', inicio: lunes.getTime() };
+  return { rutinas, sesiones, atletas, grupos, planes: [plan] };
 }
 
 async function leerLista<T>(clave: string): Promise<T[]> {
@@ -121,20 +147,23 @@ export async function hayDemo() {
   return (await leerLista<Sesion>(K_SESIONES)).some(esDemo);
 }
 
+async function reemplazar<T extends { id: string }>(clave: string, nuevos: T[]) {
+  const l = (await leerLista<T>(clave)).filter((x) => !esDemo(x));
+  await AsyncStorage.setItem(clave, JSON.stringify([...l, ...nuevos]));
+}
+
 /** Agrega el plan de prueba sin borrar tus datos reales. Devuelve cuántas sesiones creó. */
 export async function cargarDemo() {
-  const { rutinas, sesiones } = crearDemo();
-  const s = (await leerLista<Sesion>(K_SESIONES)).filter((x) => !esDemo(x));
-  const r = (await leerLista<Rutina>(K_RUTINAS)).filter((x) => !esDemo(x));
-  await AsyncStorage.setItem(K_SESIONES, JSON.stringify([...s, ...sesiones]));
-  await AsyncStorage.setItem(K_RUTINAS, JSON.stringify([...r, ...rutinas]));
-  return sesiones.length;
+  const d = crearDemo();
+  await reemplazar(K_SESIONES, d.sesiones);
+  await reemplazar(K_RUTINAS, d.rutinas);
+  await reemplazar(K_ATLETAS, d.atletas);
+  await reemplazar(K_GRUPOS, d.grupos);
+  await reemplazar(K_PLANES, d.planes);
+  return d.sesiones.filter((s) => !s.atletaId).length;
 }
 
 /** Borra solo lo que creó cargarDemo(). */
 export async function borrarDemo() {
-  const s = (await leerLista<Sesion>(K_SESIONES)).filter((x) => !esDemo(x));
-  const r = (await leerLista<Rutina>(K_RUTINAS)).filter((x) => !esDemo(x));
-  await AsyncStorage.setItem(K_SESIONES, JSON.stringify(s));
-  await AsyncStorage.setItem(K_RUTINAS, JSON.stringify(r));
+  for (const k of [K_SESIONES, K_RUTINAS, K_ATLETAS, K_GRUPOS, K_PLANES]) await reemplazar(k, []);
 }

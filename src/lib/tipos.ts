@@ -55,11 +55,17 @@ export type Rutina = {
 // rpe: esfuerzo percibido 1 a 10 (vacío = sin anotar). Las RIR se calculan desde el RPE.
 export type SerieEnCurso = { kg: string; reps: string; hecha: boolean; rpe?: number };
 
+export type EjercicioEnCurso = { ejercicioId: string; series: SerieEnCurso[] };
+
 export type EntrenamientoEnCurso = {
   nombre: string;
   rutinaId?: string;
   inicio: number; // milisegundos
-  ejercicios: { ejercicioId: string; series: SerieEnCurso[] }[];
+  // Atleta que se está mostrando ahora (vacío = tú, el dueño del teléfono).
+  atletaId?: string;
+  ejercicios: EjercicioEnCurso[];
+  // Entrenamiento en grupo: lo que anotan los demás atletas (se intercambia con "ejercicios" al cambiar de atleta).
+  otros?: { atletaId?: string; ejercicios: EjercicioEnCurso[] }[];
 };
 
 // Serie ya guardada en el historial.
@@ -69,7 +75,35 @@ export type Sesion = {
   id: string;
   nombre: string;
   rutinaId?: string;
+  atletaId?: string; // vacío = tú
   inicio: number;
   fin: number;
   ejercicios: { ejercicioId: string; series: Serie[] }[];
+};
+
+// ---------- Atletas y grupos (modo entrenador) ----------
+export type Atleta = { id: string; nombre: string; notas?: string };
+export type GrupoAtletas = { id: string; nombre: string; atletaIds: string[] };
+
+// ---------- Periodización ----------
+// Macrociclo (temporada, meses) → mesociclos (bloques de 2 a 6 semanas) → microciclos (1 semana).
+export type TipoMeso = 'Acumulación' | 'Transformación' | 'Realización' | 'Transición';
+export type TipoMicro = 'Introductorio' | 'Carga' | 'Choque' | 'Descarga' | 'Competencia' | 'Recuperación';
+
+export type Microciclo = {
+  id: string;
+  tipo: TipoMicro;
+  volumen: number; // % del volumen habitual (100 = normal)
+  rpe: number; // intensidad objetivo (RPE de las series principales)
+  dias: (string | null)[]; // 7 días (lunes a domingo): id de rutina o null = descanso
+  notas?: string;
+};
+export type Mesociclo = { id: string; nombre: string; tipo: TipoMeso; objetivo?: string; microciclos: Microciclo[] };
+export type Macrociclo = {
+  id: string;
+  nombre: string;
+  objetivo: string;
+  inicio: number; // lunes de la primera semana (ms)
+  para?: { tipo: 'atleta' | 'grupo'; id: string }; // vacío = para ti
+  mesociclos: Mesociclo[];
 };

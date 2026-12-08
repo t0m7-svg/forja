@@ -85,10 +85,38 @@ Cada vez que guardas un archivo en VS Code, la app del teléfono se actualiza so
 ### 5. Plan de prueba (datos de ejemplo)
 
 Si el Historial está vacío, toca **Cargar plan de prueba** (en Historial) o **Probar la app con un plan de prueba** (en Entrenar).
-Se crean 3 rutinas "Plan de prueba" (Torso, Pierna, Halterofilia y funcional) y unas 10 sesiones de 4 semanas,
+Se crean 3 rutinas "Plan de prueba" (Torso, Pierna, Halterofilia y funcional), 2 atletas de ejemplo con su grupo, un macrociclo de fuerza y unas 10 sesiones de 4 semanas,
 3 días por semana, con sobrecarga progresiva (el peso sube cada semana y el RPE también). Así puedes ver el gráfico,
 los récords y la columna Anterior sin haber entrenado. Para quitarlos, baja al final del Historial y toca
 **Borrar datos de prueba**: solo se borra lo de ejemplo (todo lo que tiene id `demo-…`). El código está en `src/lib/demo.ts`.
+
+## Modo entrenador: atletas y grupos (pestaña Atletas)
+
+- Agrega atletas o clientes por nombre. Cada uno tiene su ficha con notas, gráfico de progreso e historial.
+- Crea **grupos** y toca **Entrenar juntos**: todos hacen la misma rutina en este teléfono. Arriba del entrenamiento
+  aparece un chip por atleta (con sus series hechas, ej. `3/14`); toca un nombre para anotar SUS kg, reps y RPE.
+  La columna Anterior y los pesos propuestos salen del historial de ese atleta.
+- Con **Sumar** agregas a alguien a mitad del entrenamiento. Al terminar se guarda un registro por atleta.
+- En Historial y en cada ejercicio puedes filtrar por atleta ("Yo" = tú).
+- Supuesto: el cronómetro de descanso es uno solo para todo el grupo.
+
+## Periodización (pestaña Plan)
+
+- **Macrociclo**: la temporada o preparación completa (por ejemplo 12 semanas hasta una competencia).
+- **Mesociclo**: bloque de 2 a 6 semanas. Tipos (periodización por bloques, Issurin):
+  Acumulación (volumen alto, RPE 6-8), Transformación (más intensidad, RPE 7-9), Realización (puesta a punto, RPE 8-10)
+  y Transición (recuperación activa).
+- **Microciclo**: una semana. Tipo (introductorio, carga, choque, descarga, competencia, recuperación),
+  volumen en % de lo habitual, RPE objetivo y qué rutina toca cada día.
+- Plantillas: Fuerza 12 semanas, Hipertrofia 8 semanas, Halterofilia 10 semanas o En blanco. Todo se puede editar.
+- El plan muestra dos gráficos (volumen e intensidad por semana), el cumplimiento de cada semana (días entrenados / planificados)
+  y en Entrenar aparece la tarjeta **Hoy toca** con la rutina del día.
+- Código: `src/lib/periodizacion.ts`, `src/app/(tabs)/plan.tsx` y `src/app/plan/[id].tsx`.
+
+## Gráficos
+
+Los gráficos son de líneas con puntos (`src/components/GraficoLinea.tsx`, dibujados con `react-native-svg`).
+En Historial puedes cambiar entre **Líneas** y **Puntos** (dispersión).
 
 ## Instalar como APK en Android (sin Expo Go)
 

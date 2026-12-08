@@ -6,20 +6,24 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 
 import { Boton, Tarjeta } from '@/components/ui';
 import {
-  guardarEnCurso, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
+  grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId, planes as planesDB,
 } from '@/lib/almacen';
-import { fmtKg, inicioSemana, nombreDe, ultimasSeries, volumenSesion } from '@/lib/calculos';
+import { fmtKg, inicioSemana, nombreDe, volumenSesion } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
+import { iniciarEntrenamiento, sesionesDe } from '@/lib/iniciar';
+import { hoyToca, personasDe } from '@/lib/periodizacion';
 import { C, centrado, DEGRADADO } from '@/lib/estilo';
-import type { EntrenamientoEnCurso, Ejercicio, Rutina, Sesion } from '@/lib/tipos';
+import type { EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
 
 export default function Entrenar() {
   const [rutinas, setRutinas] = useState<Rutina[]>([]);
   const [sesiones, setSesiones] = useState<Sesion[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [enCurso, setEnCurso] = useState<EntrenamientoEnCurso | null>(null);
+  const [planes, setPlanes] = useState<Macrociclo[]>([]);
+  const [grupos, setGrupos] = useState<GrupoAtletas[]>([]);
   // En tablet o computador las rutinas se muestran en 2 columnas.
   const ancho = useWindowDimensions().width >= 700;
 
@@ -29,36 +33,15 @@ export default function Entrenar() {
     setSesiones(s);
     setEjercicios(e);
     setEnCurso(c);
+    setPlanes(await planesDB.leer());
+    setGrupos(await gruposDB.leer());
   }, []);
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
-  const semana = sesiones.filter((s) => s.inicio >= inicioSemana());
+  const semana = sesionesDe(sesiones).filter((s) => s.inicio >= inicioSemana());
   const volSemana = semana.reduce((t, s) => t + volumenSesion(s), 0);
 
-  async function empezar(rutina?: Rutina) {
-    if (enCurso) {
-      const ok = await confirmar('Ya tienes un entrenamiento abierto', `"${enCurso.nombre}" sigue en curso. ¿Descartarlo y empezar otro?`, 'Descartar');
-      if (!ok) return;
-    }
-    const nuevo: EntrenamientoEnCurso = {
-      nombre: rutina?.nombre ?? 'Entrenamiento libre',
-      rutinaId: rutina?.id,
-      inicio: Date.now(),
-      ejercicios: (rutina?.ejercicios ?? []).map((e) => {
-        const ultimas = ultimasSeries(sesiones, e.ejercicioId);
-        return {
-          ejercicioId: e.ejercicioId,
-          series: Array.from({ length: Math.max(1, e.series) }, (_, i) => {
-            const u = ultimas[i] ?? ultimas[ultimas.length - 1];
-            // Se propone el peso y reps de la última vez; puedes cambiarlos.
-            return { kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : '', hecha: false };
-          }),
-        };
-      }),
-    };
-    await guardarEnCurso(nuevo);
-    router.push('/entrenar');
-  }
+  const empezar = (rutina?: Rutina) => iniciarEntrenamiento(rutina);
 
   async function crearEjemplos() {
     for (const r of RUTINAS_EJEMPLO) await guardarRutina({ id: nuevoId(), ...r });
@@ -96,6 +79,24 @@ export default function Entrenar() {
         </View>
       </LinearGradient>
 
+      {/* Lo que toca hoy según tus macrociclos (pestaña Plan) */}
+      {planes.map((p) => {
+        const h = hoyToca(p);
+        const r = h && rutinas.find((x) => x.id === h.rutinaId);
+        if (!h || !r) return null;
+        return (
+          <Pressable key={p.id} onPress={() => iniciarEntrenamiento(r, personasDe(p, grupos))} style={s.hoy}>
+            <Ionicons name="calendar" size={22} color={C.turquesa} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.hoyEtq}>HOY TOCA · {p.nombre.toUpperCase()}</Text>
+              <Text style={s.hoyTit}>{r.nombre}</Text>
+              <Text style={s.enCursoSub}>Semana {h.semana.n + 1} · {h.semana.meso.tipo} · {h.semana.micro.tipo} · RPE {String(h.semana.micro.rpe).replace('.', ',')}</Text>
+            </View>
+            <Ionicons name="play-circle" size={30} color={C.turquesa} />
+          </Pressable>
+        );
+      })}
+
       <Boton titulo="Empezar entrenamiento libre" icono="add" onPress={() => empezar()} />
 
       <View style={s.seccion}>
@@ -124,7 +125,7 @@ export default function Entrenar() {
           onPress={async () => {
             const n = await cargarDemo();
             await cargar();
-            avisar('Plan de prueba cargado', `Se agregaron ${n} entrenamientos de ejemplo. Míralos en Historial; ahí también puedes borrarlos.`);
+            avisar('Plan de prueba cargado', `Se agregaron ${n} entrenamientos de ejemplo, 2 atletas y un macrociclo. Míralos en Historial, Atletas y Plan; en Historial también puedes borrarlos.`);
           }}
         />
       )}
@@ -152,6 +153,9 @@ const s = StyleSheet.create({
   enCurso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.acentoSuave, borderWidth: 1, borderColor: C.acento },
   enCursoTit: { color: C.tinta, fontWeight: '700', fontSize: 15 },
   enCursoSub: { color: C.suave, fontSize: 13, marginTop: 2 },
+  hoy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
+  hoyEtq: { color: C.turquesa, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  hoyTit: { color: C.tinta, fontSize: 18, fontWeight: '800', marginTop: 2 },
   hero: { borderRadius: 20, padding: 18, gap: 12, borderWidth: 1, borderColor: '#3a2a5e' },
   heroCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
