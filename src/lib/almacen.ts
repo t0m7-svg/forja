@@ -1,0 +1,79 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { EJERCICIOS_BASE } from './ejercicios';
+import type { EntrenamientoEnCurso, Ejercicio, Rutina, Sesion } from './tipos';
+
+// Por ahora todo se guarda en el teléfono (AsyncStorage).
+// Más adelante se puede pasar a una base de datos en la nube (por ejemplo Supabase).
+const K = {
+  rutinas: 'forja.rutinas.v1',
+  sesiones: 'forja.sesiones.v1',
+  propios: 'forja.ejercicios-propios.v1',
+  enCurso: 'forja.en-curso.v1',
+  descanso: 'forja.descanso.v1',
+  preguntarRpe: 'forja.preguntar-rpe.v1',
+};
+
+async function leer<T>(clave: string, porDefecto: T): Promise<T> {
+  try {
+    const txt = await AsyncStorage.getItem(clave);
+    return txt ? (JSON.parse(txt) as T) : porDefecto;
+  } catch {
+    return porDefecto;
+  }
+}
+async function escribir(clave: string, valor: unknown) {
+  await AsyncStorage.setItem(clave, JSON.stringify(valor));
+}
+
+export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- Ejercicios ----------
+export async function leerEjercicios(): Promise<Ejercicio[]> {
+  const propios = (await leer<Ejercicio[]>(K.propios, [])).map((e) => ({ ...e, primarios: e.primarios ?? [], secundarios: e.secundarios ?? [] }));
+  return [...EJERCICIOS_BASE, ...propios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+export async function crearEjercicio(e: Omit<Ejercicio, 'id' | 'propio'>): Promise<Ejercicio> {
+  const propios = await leer<Ejercicio[]>(K.propios, []);
+  const nuevo: Ejercicio = { ...e, id: 'p-' + nuevoId(), propio: true };
+  await escribir(K.propios, [...propios, nuevo]);
+  return nuevo;
+}
+
+// ---------- Rutinas ----------
+export const leerRutinas = () => leer<Rutina[]>(K.rutinas, []);
+export async function guardarRutina(r: Rutina) {
+  const lista = await leerRutinas();
+  const i = lista.findIndex((x) => x.id === r.id);
+  if (i >= 0) lista[i] = r;
+  else lista.push(r);
+  await escribir(K.rutinas, lista);
+}
+export async function borrarRutina(id: string) {
+  await escribir(K.rutinas, (await leerRutinas()).filter((r) => r.id !== id));
+}
+
+// ---------- Historial ----------
+export async function leerSesiones(): Promise<Sesion[]> {
+  const lista = await leer<Sesion[]>(K.sesiones, []);
+  return lista.sort((a, b) => b.inicio - a.inicio); // más reciente primero
+}
+export async function guardarSesion(s: Sesion) {
+  const lista = await leer<Sesion[]>(K.sesiones, []);
+  lista.push(s);
+  await escribir(K.sesiones, lista);
+}
+export async function borrarSesion(id: string) {
+  await escribir(K.sesiones, (await leer<Sesion[]>(K.sesiones, [])).filter((s) => s.id !== id));
+}
+
+// ---------- Entrenamiento en curso (sobrevive si cierras la app) ----------
+export const leerEnCurso = () => leer<EntrenamientoEnCurso | null>(K.enCurso, null);
+export const guardarEnCurso = (e: EntrenamientoEnCurso) => escribir(K.enCurso, e);
+export const borrarEnCurso = () => AsyncStorage.removeItem(K.enCurso);
+
+// ---------- Preferencias ----------
+export const leerDescanso = () => leer<number>(K.descanso, 90);
+export const guardarDescanso = (seg: number) => escribir(K.descanso, seg);
+export const leerPreguntarRpe = () => leer<boolean>(K.preguntarRpe, true);
+export const guardarPreguntarRpe = (v: boolean) => escribir(K.preguntarRpe, v);

@@ -1,0 +1,130 @@
+# Forja: registra tus rutinas de gimnasio
+
+App para iPhone y Android hecha con **Expo** (React Native + TypeScript). Armas tus rutinas, anotas cada serie (kg y repeticiones) mientras entrenas, y la app guarda tu historial, tus récords y tu progreso por ejercicio.
+
+> "Forja" es un nombre provisional. Las fotos de ejercicios vienen de Free Exercise DB (dominio público). Se cambia en `app.json` (campo `name`).
+
+## Qué hace esta primera versión
+
+- **Rutinas**: plantillas con ejercicios y número de series. Hay dos de ejemplo (Torso y Pierna) para partir.
+- **Entrenamiento en vivo**: cronómetro, tabla de series con kg, reps y **RPE**, columna **Anterior** con lo que hiciste la última vez, botón ✓ para marcar cada serie, temporizador de descanso (con vibración) y opción de agregar ejercicios o series sobre la marcha. Si cierras la app, el entrenamiento sigue ahí.
+- **RPE y RIR**: al marcar una serie, la app te pregunta qué tan dura fue (RPE 1 a 10) y muestra las repeticiones en reserva (RIR) equivalentes. Se puede desactivar la pregunta.
+- **Historial**: cada entrenamiento con fecha, duración, volumen (kg × reps) y series. Marca 🏆 cuando superas tu récord.
+- **Ejercicios**: biblioteca de 44 ejercicios en español con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, botón para **ver videos en YouTube**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
+- Todos los datos se guardan **en el teléfono** (no hay cuentas todavía).
+
+## RPE y RIR: cómo usarlos
+
+La app usa la escala **RPE basada en repeticiones en reserva** (Zourdos y cols., 2016; Helms y cols., 2016), que es la escala de Borg CR10 adaptada a las pesas. La escala de Borg 6-20 es para ejercicio aeróbico y no sirve bien para series de fuerza.
+
+| RPE | RIR | Qué significa |
+|---|---|---|
+| 10 | 0 | No podías hacer ni una repetición más |
+| 9 | 1 | Te quedaba 1 |
+| 8 | 2 | Te quedaban 2 |
+| 7 | 3 | Te quedaban 3 |
+| 6 o menos | 4 o más | Calentamiento o serie ligera |
+
+- **RIR = 10 − RPE**. Son la misma información vista de dos formas, por eso la app las mantiene sincronizadas en lugar de pedirte dos números.
+- Para ganar músculo, la mayoría de las series efectivas se hacen entre **RPE 7 y 9** (1 a 3 RIR). Para fuerza máxima se usan series pesadas a RPE 8-9.
+- Al principio cuesta estimar bien: los principiantes suelen subestimar cuántas reps les quedaban. Mejora con práctica.
+- Si anotas el RPE, el **1RM estimado** suma las reps en reserva, así que es más preciso.
+
+## Paso a paso para empezar (desde cero)
+
+### 1. Instala los programas (una sola vez)
+
+1. **Node.js** (versión LTS): https://nodejs.org → descarga e instala con las opciones por defecto.
+2. **Visual Studio Code**: https://code.visualstudio.com → es el editor donde vas a ver y cambiar el código.
+3. En tu teléfono, instala **Expo Go** desde App Store o Google Play.
+
+Para comprobar que Node quedó instalado, abre una terminal (Windows: "PowerShell"; Mac: "Terminal") y escribe:
+
+```bash
+node -v
+```
+
+Debe mostrar algo como `v22.x.x`.
+
+### 2. Abre el proyecto
+
+1. Descomprime `forja.zip` en una carpeta, por ejemplo `Documentos/forja`.
+2. Abre Visual Studio Code → **File > Open Folder** (Archivo > Abrir carpeta) → elige la carpeta `forja`.
+3. Abre la terminal integrada: menú **Terminal > New Terminal**.
+4. Instala las dependencias (tarda unos minutos la primera vez):
+
+```bash
+npm install
+```
+
+### 3. Corre la app en tu teléfono
+
+```bash
+npx expo start
+```
+
+Aparece un **código QR** en la terminal.
+
+- **iPhone**: abre la cámara normal y apunta al QR.
+- **Android**: abre Expo Go y toca "Scan QR code".
+
+El teléfono y el computador deben estar en la **misma red Wi-Fi**. Si no conecta, detén con `Ctrl + C` y prueba `npx expo start --tunnel`.
+
+Cada vez que guardas un archivo en VS Code, la app del teléfono se actualiza sola. Para verla en el navegador del computador, presiona la tecla `w` en la terminal.
+
+### 4. Prueba rápida
+
+1. En **Entrenar**, toca "Usar rutinas de ejemplo".
+2. Toca **Empezar** en "Torso".
+3. Escribe kg y reps en la primera serie y toca ✓. Parte el descanso abajo.
+4. Toca **Terminar**. Lo verás en **Historial**, y en **Ejercicios > Press de banca** aparecen tus récords.
+5. La próxima vez que hagas Torso, la columna **Anterior** te mostrará lo que levantaste.
+
+## Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `src/app/(tabs)/index.tsx` | Pestaña Entrenar: resumen semanal y rutinas |
+| `src/app/(tabs)/historial.tsx` | Pestaña Historial |
+| `src/app/(tabs)/ejercicios.tsx` | Pestaña Ejercicios (biblioteca) |
+| `src/app/entrenar.tsx` | Entrenamiento en vivo (series, ✓, descanso) |
+| `src/app/rutina/[id].tsx` | Crear o editar una rutina |
+| `src/app/sesion/[id].tsx` | Detalle de un entrenamiento terminado |
+| `src/app/ejercicio/[id].tsx` | Récords y progreso de un ejercicio |
+| `src/components/SelectorEjercicios.tsx` | Ventana para buscar y elegir ejercicios |
+| `src/lib/ejercicios.ts` | Lista de ejercicios: músculos, técnica y rutinas de ejemplo (agrega más aquí) |
+| `src/lib/imagenes.ts` y `assets/ejercicios/` | Fotos de técnica de cada ejercicio |
+| `src/lib/rpe.ts` | Escala RPE/RIR |
+| `src/components/SelectorRPE.tsx` | Ventana para anotar el RPE |
+| `src/lib/almacen.ts` | Guarda y lee datos en el teléfono |
+| `src/lib/calculos.ts` | Volumen, 1RM estimado, fechas |
+| `src/lib/estilo.ts` | Colores de la app |
+
+## Supuestos de esta primera versión
+
+- Peso en **kilos**.
+- Una serie cuenta solo si la marcas con ✓. Si dejas kg o reps vacíos, al marcar se usa lo de la vez anterior (el número gris).
+- Para plancha y cardio se anotan segundos o minutos en la columna "reps".
+- 1RM estimado con la fórmula de Epley: kg × (1 + reps / 30).
+- Descanso por defecto: 1:30. Se ajusta con −15 / +15 y queda guardado.
+
+## Próximos pasos posibles
+
+1. Al terminar, ofrecer "actualizar la rutina" con los cambios que hiciste.
+2. Series de calentamiento, superseries y notas por ejercicio.
+3. Gráficos de volumen semanal y de grupos musculares trabajados.
+4. Cuentas de usuario y respaldo en la nube (por ejemplo Supabase).
+5. Publicar en las tiendas con `npx eas-cli@latest build`.
+
+## Si algo falla en Windows
+
+- **PowerShell dice que no puede ejecutar scripts**: abre PowerShell y escribe `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, responde `S` (o `Y`) y vuelve a intentar.
+- **No encuentra `package.json`**: entra a la carpeta correcta. Al descomprimir se crea `forja\forja`; abre en VS Code la carpeta **interior**, la que tiene `package.json`.
+- **Expo Go no conecta**: usa `npx expo start --tunnel`.
+
+## Comandos útiles
+
+```bash
+npx expo start          # correr en desarrollo
+npx tsc --noEmit        # revisar errores de tipos
+```
