@@ -304,7 +304,7 @@ export default function PantallaEntrenar() {
                         <Text style={[s.rpeTxt, { color: colorRpe(z.rpe) ?? C.suave }]}>{z.rpe != null ? fmtRpe(z.rpe) : '–'}</Text>
                       </Pressable>
                       <Pressable onPress={() => marcarSerie(ei, si)} style={[s.cOk, s.ok, z.hecha && s.okOn]} hitSlop={4}>
-                        <Ionicons name="checkmark" size={20} color={z.hecha ? '#06210f' : C.suave} />
+                        <Ionicons name="checkmark" size={20} color={z.hecha ? '#03201d' : C.suave} />
                       </Pressable>
                     </View>
                   );
@@ -365,7 +365,7 @@ export default function PantallaEntrenar() {
 const s = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: C.fondo },
   cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
-  reloj: { color: C.tinta, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  reloj: { color: C.turquesa, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cont: { padding: 16, gap: 14, paddingBottom: 60 },
   nombre: { color: C.tinta, fontSize: 24, fontWeight: '800', padding: 0 },
   resumen: { color: C.suave, fontSize: 14, marginTop: -6 },
@@ -395,10 +395,10 @@ const s = StyleSheet.create({
   descanso: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.linea, backgroundColor: C.panel },
   descansoFila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   descansoTxt: { flex: 1, color: C.suave, fontSize: 14 },
-  descansoOn: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: C.acentoSuave, borderTopWidth: 2, borderTopColor: C.acento, overflow: 'hidden' },
-  barra: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(139,92,246,0.25)' },
-  descansoEtq: { color: C.acentoClaro, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  descansoReloj: { color: C.tinta, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  descansoOn: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: C.acentoSuave, borderTopWidth: 2, borderTopColor: C.turquesa, overflow: 'hidden' },
+  barra: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(46,230,214,0.16)' },
+  descansoEtq: { color: C.turquesa, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  descansoReloj: { color: C.turquesa, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
   dBtnSaltar: { backgroundColor: C.acento },
   dBtn: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.panel2, borderRadius: 8 },
   dBtnTxt: { color: C.tinta, fontWeight: '600' },

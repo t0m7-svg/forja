@@ -8,7 +8,7 @@ import { CATEGORIAS, type Categoria } from '@/lib/tipos';
 export function FiltroCategoria({ valor, onCambio }: { valor: Categoria | null; onCambio: (c: Categoria | null) => void }) {
   const opciones = [{ id: null, nombre: 'Todos', icono: 'apps' as const }, ...CATEGORIAS];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.fila} style={{ flexGrow: 0 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.fila} style={{ flexGrow: 0, flexShrink: 0 }}>
       {opciones.map((o) => {
         const on = valor === o.id;
         return (

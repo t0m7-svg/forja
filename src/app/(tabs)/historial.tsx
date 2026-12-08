@@ -46,7 +46,7 @@ export default function Historial() {
 
 const s = StyleSheet.create({
   tarjeta: { backgroundColor: C.panel, borderRadius: 16, padding: 16, gap: 4, borderWidth: 1, borderColor: C.linea },
-  fecha: { color: C.acentoClaro, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
+  fecha: { color: C.turquesa, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
   nombre: { color: C.tinta, fontSize: 18, fontWeight: '700' },
   datos: { flexDirection: 'row', gap: 14, marginVertical: 6 },
   dato: { color: C.suave, fontSize: 13 },

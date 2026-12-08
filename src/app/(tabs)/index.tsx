@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -10,7 +11,7 @@ import {
 import { fmtKg, inicioSemana, nombreDe, ultimasSeries, volumenSesion } from '@/lib/calculos';
 import { confirmar } from '@/lib/confirmar';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
-import { C, centrado } from '@/lib/estilo';
+import { C, centrado, DEGRADADO } from '@/lib/estilo';
 import type { EntrenamientoEnCurso, Ejercicio, Rutina, Sesion } from '@/lib/tipos';
 
 export default function Entrenar() {
@@ -76,16 +77,23 @@ export default function Entrenar() {
         </Pressable>
       )}
 
-      <View style={s.resumen}>
-        <Tarjeta estilo={s.dato}>
-          <Text style={s.datoNum}>{semana.length}</Text>
-          <Text style={s.datoTxt}>entrenamientos esta semana</Text>
-        </Tarjeta>
-        <Tarjeta estilo={s.dato}>
-          <Text style={s.datoNum}>{fmtKg(volSemana)}</Text>
-          <Text style={s.datoTxt}>kg levantados esta semana</Text>
-        </Tarjeta>
-      </View>
+      <LinearGradient colors={DEGRADADO.tarjeta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+        <View style={s.heroCab}>
+          <Text style={s.heroTit}>Esta semana</Text>
+          <Ionicons name="pulse" size={20} color={C.turquesa} />
+        </View>
+        <View style={s.resumen}>
+          <View style={s.dato}>
+            <Text style={s.datoNum}>{semana.length}</Text>
+            <Text style={s.datoTxt}>entrenamientos</Text>
+          </View>
+          <View style={s.separador} />
+          <View style={s.dato}>
+            <Text style={s.datoNum}>{fmtKg(volSemana)}</Text>
+            <Text style={s.datoTxt}>kg levantados</Text>
+          </View>
+        </View>
+      </LinearGradient>
 
       <Boton titulo="Empezar entrenamiento libre" icono="add" onPress={() => empezar()} />
 
@@ -130,9 +138,13 @@ const s = StyleSheet.create({
   enCurso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.acentoSuave, borderWidth: 1, borderColor: C.acento },
   enCursoTit: { color: C.tinta, fontWeight: '700', fontSize: 15 },
   enCursoSub: { color: C.suave, fontSize: 13, marginTop: 2 },
-  resumen: { flexDirection: 'row', gap: 12 },
-  dato: { flex: 1, padding: 14 },
-  datoNum: { color: C.tinta, fontSize: 26, fontWeight: '800' },
+  hero: { borderRadius: 20, padding: 18, gap: 12, borderWidth: 1, borderColor: '#3a2a5e' },
+  heroCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
+  resumen: { flexDirection: 'row', alignItems: 'center' },
+  dato: { flex: 1 },
+  separador: { width: 1, alignSelf: 'stretch', backgroundColor: '#3a2a5e', marginHorizontal: 12 },
+  datoNum: { color: C.turquesa, fontSize: 32, fontWeight: '800' },
   datoTxt: { color: C.suave, fontSize: 13, marginTop: 2 },
   seccion: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   h2: { color: C.tinta, fontSize: 20, fontWeight: '800' },

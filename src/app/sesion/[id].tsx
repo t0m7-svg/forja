@@ -85,11 +85,11 @@ function Dato({ n, t }: { n: string; t: string }) {
 
 const s = StyleSheet.create({
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
-  fecha: { color: C.acentoClaro, fontSize: 14, fontWeight: '700', textTransform: 'capitalize' },
+  fecha: { color: C.turquesa, fontSize: 14, fontWeight: '700', textTransform: 'capitalize' },
   nombre: { color: C.tinta, fontSize: 26, fontWeight: '800' },
   datos: { flexDirection: 'row', gap: 10 },
   dato: { flex: 1, backgroundColor: C.panel, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: C.linea },
-  datoN: { color: C.tinta, fontSize: 17, fontWeight: '800' },
+  datoN: { color: C.turquesa, fontSize: 17, fontWeight: '800' },
   datoT: { color: C.suave, fontSize: 12, marginTop: 2 },
   ejCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   ejNom: { color: C.acentoClaro, fontSize: 17, fontWeight: '700', flexShrink: 1 },

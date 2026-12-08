@@ -88,7 +88,7 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: C.acentoSuave, borderColor: C.acento },
   chipTxt: { color: C.suave, fontSize: 14 },
   chipTxtOn: { color: C.acentoClaro, fontWeight: '700' },
-  grupo: { color: C.acentoClaro, fontSize: 13, fontWeight: '800', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, textTransform: 'uppercase' },
+  grupo: { color: C.turquesa, fontSize: 13, fontWeight: '800', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, textTransform: 'uppercase' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.panel },
   nombre: { color: C.tinta, fontSize: 16, fontWeight: '600' },
   meta: { color: C.suave, fontSize: 13, marginTop: 2 },

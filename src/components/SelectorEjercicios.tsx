@@ -55,13 +55,13 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCerrar}>
       <SafeAreaView style={s.raiz} edges={['top', 'bottom']}>
         <View style={[{ flex: 1 }, centrado]}>
-        <View style={s.cabecera}>
+        <View style={[s.cabecera, { flexShrink: 0 }]}>
           <Pressable onPress={onCerrar} hitSlop={10}><Text style={s.cancelar}>Cancelar</Text></Pressable>
           <Text style={s.titulo}>Agregar ejercicios</Text>
           <View style={{ width: 70 }} />
         </View>
 
-        <View style={s.buscador}>
+        <View style={[s.buscador, { flexShrink: 0 }]}>
           <Ionicons name="search" size={18} color={C.suave} />
           <TextInput
             style={s.input}
@@ -73,7 +73,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
         </View>
 
         <FiltroCategoria valor={categoria} onCambio={setCategoria} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ flexGrow: 0 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ flexGrow: 0, flexShrink: 0 }}>
           {[null, ...GRUPOS].map((g) => (
             <Pressable key={g ?? 'todos'} onPress={() => setGrupo(g)} style={[s.chip, grupo === g && s.chipOn]}>
               <Text style={[s.chipTxt, grupo === g && s.chipTxtOn]}>{g ?? 'Todos'}</Text>

@@ -11,7 +11,7 @@ export default function LayoutPestanas() {
         headerTitleStyle: { color: C.tinta, fontWeight: '800', fontSize: 20 },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: C.fondo },
-        tabBarStyle: { backgroundColor: C.panel, borderTopColor: C.linea },
+        tabBarStyle: { backgroundColor: '#000000', borderTopColor: C.linea },
         tabBarActiveTintColor: C.acentoClaro,
         tabBarInactiveTintColor: C.suave,
       }}>
