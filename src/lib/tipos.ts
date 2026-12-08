@@ -2,16 +2,17 @@
 
 export type Grupo =
   | 'Pecho' | 'Espalda' | 'Hombros' | 'Bíceps' | 'Tríceps'
-  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Cardio' | 'Otro';
+  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Halterofilia' | 'Cardio' | 'Otro';
 
-export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Cardio', 'Otro'];
+export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Otro'];
 
 // Dónde o cómo se entrena. Un ejercicio puede estar en varias categorías.
-export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional';
-export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' }[] = [
+export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia';
+export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' }[] = [
   { id: 'Gimnasio', nombre: 'Gimnasio', icono: 'barbell' },
   { id: 'Casa', nombre: 'Casa', icono: 'home' },
   { id: 'Funcional', nombre: 'Entrenamiento funcional', icono: 'flash' },
+  { id: 'Halterofilia', nombre: 'Halterofilia', icono: 'trophy' },
 ];
 
 export type Musculo =

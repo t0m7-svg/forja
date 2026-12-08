@@ -9,9 +9,9 @@ App para iPhone y Android hecha con **Expo** (React Native + TypeScript). Armas 
 - **Rutinas**: plantillas con ejercicios y número de series. Hay dos de ejemplo (Torso y Pierna) para partir.
 - **Entrenamiento en vivo**: cronómetro, tabla de series con kg, reps y **RPE**, columna **Anterior** con lo que hiciste la última vez, botón ✓ para marcar cada serie, temporizador de descanso que **parte solo al marcar ✓** según el ejercicio (con vibración) y opción de agregar ejercicios o series sobre la marcha. Si cierras la app, el entrenamiento sigue ahí.
 - **RPE y RIR**: al marcar una serie, la app te pregunta qué tan dura fue (RPE 1 a 10) y muestra las repeticiones en reserva (RIR) equivalentes. Se puede desactivar la pregunta.
-- **Historial**: cada entrenamiento con fecha, duración, volumen (kg × reps) y series. Marca 🏆 cuando superas tu récord.
-- **Categorías**: Gimnasio, Casa y Entrenamiento funcional, para filtrar ejercicios según dónde entrenas.
-- **Ejercicios**: biblioteca de 70 ejercicios en español (incluye ejercicios para casa y funcionales) con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, un **video de técnica** elegido para cada uno, **descanso sugerido**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
+- **Historial**: gráfico de progreso por día (volumen, series o minutos, últimos 14 o 30 días; toca una barra para ver el día) y cada entrenamiento con fecha, duración, volumen (kg × reps) y series. Marca 🏆 cuando superas tu récord.
+- **Categorías**: Gimnasio, Casa, Entrenamiento funcional y Halterofilia, para filtrar ejercicios según dónde o cómo entrenas.
+- **Ejercicios**: biblioteca de 84 ejercicios en español (incluye ejercicios para casa, funcionales y de halterofilia: arranque, dos tiempos y sus variantes) con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, un **video de técnica** elegido para cada uno, **descanso sugerido**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
 - Funciona en **celular, tablet y computador** (en pantallas grandes el contenido se centra y las rutinas se ven en 2 columnas). En el computador: `npx expo start` y presiona `w`.
 - Todos los datos se guardan **en el dispositivo** (no hay cuentas todavía), así que el teléfono y el computador no comparten historial.
 

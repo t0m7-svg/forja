@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GraficoDiario } from '@/components/GraficoDiario';
 import { Vacio } from '@/components/ui';
 import { leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { fmtDuracion, fmtFecha, fmtKg, nombreDe, seriesSesion, volumenSesion } from '@/lib/calculos';
@@ -22,6 +23,7 @@ export default function Historial() {
       data={sesiones}
       keyExtractor={(x) => x.id}
       contentContainerStyle={[{ padding: 16, gap: 12 }, centrado]}
+      ListHeaderComponent={sesiones.length > 0 ? <GraficoDiario sesiones={sesiones} /> : undefined}
       ListEmptyComponent={<Vacio icono="calendar-outline" titulo="Aún no hay entrenamientos" texto="Cuando termines tu primer entrenamiento aparecerá aquí." />}
       renderItem={({ item }) => (
         <Pressable onPress={() => router.push(`/sesion/${item.id}`)} style={s.tarjeta}>
