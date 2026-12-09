@@ -165,7 +165,7 @@ export default function Guia() {
             <Boton
               titulo="Ver mis rutinas recomendadas"
               icono="sparkles-outline"
-              onPress={() => router.replace({ pathname: '/principiantes', params: { lugar: a.lugar, equipo: a.equipo.join('|'), objetivo: a.objetivo, dias: String(a.dias), minutos: String(a.minutos), ...(atleta ? { atleta } : {}) } })}
+              onPress={() => router.replace({ pathname: '/principiantes', params: { lugar: a.lugar, equipo: a.equipo.join('|'), objetivo: a.objetivo, dias: String(a.dias), minutos: String(a.minutos), ...(a.nivel ? { nivel: a.nivel } : {}), ...(atleta ? { atleta } : {}) } })}
             />
             <Text style={s.ayuda}>Tus respuestas quedaron guardadas {atleta ? 'en la ficha del atleta' : 'en tu Perfil'}. Esta guía no reemplaza una evaluación médica.</Text>
           </>

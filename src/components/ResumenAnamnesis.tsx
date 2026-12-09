@@ -11,7 +11,7 @@ export function ResumenAnamnesis({ a, atletaId }: { a?: Anamnesis; atletaId?: st
   const ir = () => router.push(atletaId ? { pathname: '/guia', params: { atleta: atletaId } } : '/guia');
   const rutinas = () => a && router.push({
     pathname: '/principiantes',
-    params: { lugar: a.lugar, equipo: a.equipo.join('|'), objetivo: a.objetivo, dias: String(a.dias), minutos: String(a.minutos), ...(atletaId ? { atleta: atletaId } : {}) },
+    params: { lugar: a.lugar, equipo: a.equipo.join('|'), objetivo: a.objetivo, dias: String(a.dias), minutos: String(a.minutos), ...(a.nivel ? { nivel: a.nivel } : {}), ...(atletaId ? { atleta: atletaId } : {}) },
   });
   if (!a) {
     return (

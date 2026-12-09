@@ -5,20 +5,23 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '@/components/Chips';
 import { Boton } from '@/components/ui';
 import { atletas as atletasDB, guardarRutina, leerEjercicios, planes } from '@/lib/almacen';
-import { DIAS_SEMANA, type Equipo, EQUIPOS, type Lugar, LUGARES, MINUTOS } from '@/lib/anamnesis';
+import { DIAS_SEMANA, type Equipo, EQUIPOS, type Lugar, LUGARES, MINUTOS, type Nivel, NIVELES, TEXTO_NIVEL } from '@/lib/anamnesis';
 import { C, centrado } from '@/lib/estilo';
-import { generarRutinas, planInicio } from '@/lib/principiantes';
+import { generarRutinas, planInicio, type Somatotipo, SOMATOTIPOS, TEXTO_SOMATOTIPO } from '@/lib/principiantes';
 import { type Ejercicio, type Objetivo, OBJETIVOS } from '@/lib/tipos';
 
 // Rutinas predeterminadas para principiantes según lugar, equipamiento y objetivo.
 // Llega con los datos de la guía de inicio, pero también se puede abrir sola y elegir todo aquí.
 export default function Principiantes() {
-  const p = useLocalSearchParams<{ lugar?: string; equipo?: string; objetivo?: string; dias?: string; minutos?: string; atleta?: string }>();
+  const p = useLocalSearchParams<{ lugar?: string; equipo?: string; objetivo?: string; dias?: string; minutos?: string; atleta?: string; nivel?: string; cuerpo?: string }>();
   const [lugar, setLugar] = useState<Lugar>((LUGARES as readonly string[]).includes(p.lugar ?? '') ? (p.lugar as Lugar) : 'Gimnasio');
   const [equipo, setEquipo] = useState<Equipo[]>(p.equipo ? (p.equipo.split('|').filter((e) => (EQUIPOS as readonly string[]).includes(e)) as Equipo[]) : ['Nada']);
   const [objetivo, setObjetivo] = useState<Objetivo>(OBJETIVOS.includes(p.objetivo as Objetivo) ? (p.objetivo as Objetivo) : 'Salud general');
   const [dias, setDias] = useState(Number(p.dias) || 3);
   const [minutos, setMinutos] = useState(Number(p.minutos) || 45);
+  const [nivel, setNivel] = useState<Nivel | undefined>((NIVELES as readonly string[]).includes(p.nivel ?? '') ? (p.nivel as Nivel) : undefined);
+  // Tipo de cuerpo: opcional. "No sé" = undefined y la rutina no se ajusta por esto.
+  const [cuerpo, setCuerpo] = useState<Somatotipo | undefined>((SOMATOTIPOS as readonly string[]).includes(p.cuerpo ?? '') ? (p.cuerpo as Somatotipo) : undefined);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [nombreAtleta, setNombreAtleta] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -28,7 +31,7 @@ export default function Principiantes() {
     if (p.atleta) atletasDB.leer().then((l) => setNombreAtleta(l.find((x) => x.id === p.atleta)?.nombre ?? ''));
   }, [p.atleta]);
 
-  const rutinas = useMemo(() => generarRutinas({ lugar, equipo, objetivo, dias, minutos }), [lugar, equipo, objetivo, dias, minutos]);
+  const rutinas = useMemo(() => generarRutinas({ lugar, equipo, objetivo, dias, minutos, nivel, cuerpo }), [lugar, equipo, objetivo, dias, minutos, nivel, cuerpo]);
   const nombre = (id: string) => ejercicios.find((e) => e.id === id)?.nombre ?? id;
 
   async function guardar() {
@@ -67,6 +70,18 @@ export default function Principiantes() {
             />
           </>
         )}
+        <Text style={s.preg}>Nivel de actividad física</Text>
+        <Chips opciones={NIVELES} valor={nivel} onCambio={(v) => setNivel(v as Nivel | undefined)} />
+        {nivel ? <Text style={s.ayuda}>{TEXTO_NIVEL[nivel]}</Text> : <Text style={s.ayuda}>Si no eliges, se arma para un nivel bajo-medio.</Text>}
+        <Text style={s.preg}>Tipo de cuerpo (opcional)</Text>
+        <Chips
+          opciones={[...SOMATOTIPOS, 'No sé'] as const}
+          valor={cuerpo ?? 'No sé'}
+          onCambio={(v) => setCuerpo(v && v !== 'No sé' ? (v as Somatotipo) : undefined)}
+        />
+        <Text style={s.ayuda}>
+          {cuerpo ? TEXTO_SOMATOTIPO[cuerpo] : 'Si no lo sabes, deja "No sé": la rutina se arma igual sin este dato.'}
+        </Text>
         <Text style={s.preg}>Objetivo</Text>
         <Chips opciones={OBJETIVOS} valor={objetivo} onCambio={(v) => v && setObjetivo(v as Objetivo)} />
         <Text style={s.preg}>Días por semana</Text>

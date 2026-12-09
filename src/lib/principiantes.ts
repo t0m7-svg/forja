@@ -1,4 +1,4 @@
-import type { Equipo, Lugar } from './anamnesis';
+import type { Equipo, Lugar, Nivel } from './anamnesis';
 import { nuevoId } from './almacen';
 import { nuevoMicro } from './periodizacion';
 import type { Macrociclo, Objetivo, Rutina } from './tipos';
@@ -52,12 +52,38 @@ const CONFIG: Record<Objetivo, Config> = {
     cardio: ['aer-caminata', '20 min'] },
 };
 
-export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Objetivo; dias: number; minutos: number }): Rutina[] {
+export const SOMATOTIPOS = ['Endomorfo', 'Mesomorfo', 'Ectomorfo'] as const;
+export type Somatotipo = (typeof SOMATOTIPOS)[number];
+export const TEXTO_SOMATOTIPO: Record<Somatotipo, string> = {
+  Endomorfo: 'Contextura más ancha, ganas peso y grasa con facilidad.',
+  Mesomorfo: 'Contextura atlética, ganas músculo con relativa facilidad.',
+  Ectomorfo: 'Contextura delgada, huesos finos, te cuesta subir de peso.',
+};
+
+// Ajustes por tipo de cuerpo. Ojo: el somatotipo es solo una guía orientativa (la evidencia de que cambie
+// la respuesta al entrenamiento es débil); lo que más manda es el objetivo, el nivel y la constancia.
+const AJUSTE_CUERPO: Record<Somatotipo, { nota: string; cardioExtra?: [string, string]; sinCardio?: boolean }> = {
+  Endomorfo: { cardioExtra: ['aer-continuo-z2', '15-20 min'],
+    nota: 'Tipo de cuerpo endomorfo: descansos más cortos (45-75 s) y un bloque aeróbico al final para sumar gasto energético.' },
+  Mesomorfo: { nota: 'Tipo de cuerpo mesomorfo: sueles progresar rápido; aun así sube el peso de a poco y cuida la técnica.' },
+  Ectomorfo: { sinCardio: true,
+    nota: 'Tipo de cuerpo ectomorfo: prioriza los ejercicios grandes, descansa 2 min, evita el exceso de cardio y come lo suficiente (superávit si quieres subir de peso).' },
+};
+const AJUSTE_NIVEL: Record<Nivel, { series: number; nota: string }> = {
+  Sedentario: { series: -1, nota: 'Partes desde cero: las primeras 2 semanas termina cada serie muy lejos del fallo (RPE 5-6).' },
+  Bajo: { series: 0, nota: '' },
+  Medio: { series: 0, nota: '' },
+  Avanzado: { series: 1, nota: 'Como ya tienes buena base física, los ejercicios principales llevan una serie extra.' },
+};
+
+export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Objetivo; dias: number; minutos: number; nivel?: Nivel; cuerpo?: Somatotipo }): Rutina[] {
   const c = CONFIG[o.objetivo];
   const corto = o.minutos <= 30;
-  const ej = (patron: string, series = c.series, reps = c.reps) => {
+  const extraNivel = o.nivel ? AJUSTE_NIVEL[o.nivel].series : 0;
+  const ej = (patron: string, series = c.series, reps = c.reps, principal = true) => {
     const id = elegir(patron, o.lugar, o.equipo);
-    return id ? { ejercicioId: id, series: corto ? Math.max(2, series - 1) : series, reps } : null;
+    const n = (corto ? Math.max(2, series - 1) : series) + (principal ? extraNivel : 0);
+    return id ? { ejercicioId: id, series: Math.max(1, Math.min(4, n)), reps } : null;
   };
   const tiempo = (id: string) => (id === 'plancha' || id === 'superman' ? '20-40 s' : undefined);
   const limpiar = (l: (ReturnType<typeof ej>)[]) => {
@@ -66,15 +92,21 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
       .map((x) => ({ ...x, reps: tiempo(x.ejercicioId) ?? x.reps }));
   };
   const lugar = o.lugar === 'Gimnasio' ? 'gimnasio' : o.lugar === 'Casa' ? 'casa' : 'aire libre';
-  const pre = c.previos.map((p) => ej(p, 3, '5'));
-  const cardio = c.cardio ? [{ ejercicioId: c.cardio[0], series: 1, reps: c.cardio[1] }] : [];
+  const pre = c.previos.map((p) => ej(p, 3, '5', false));
+  const ajusteC = o.cuerpo ? AJUSTE_CUERPO[o.cuerpo] : undefined;
+  // Sedentario: el aeróbico intenso se cambia por caminata. Ectomorfo: solo se deja el aeróbico si el objetivo es salud.
+  let cardioDef = c.cardio ?? ajusteC?.cardioExtra;
+  if (cardioDef && o.nivel === 'Sedentario' && /hiit|intervalos|tabata|sprint/.test(cardioDef[0])) cardioDef = ['aer-caminata', '20 min'];
+  if (ajusteC?.sinCardio && o.objetivo !== 'Salud general') cardioDef = undefined;
+  const cardio = cardioDef ? [{ ejercicioId: cardioDef[0], series: 1, reps: cardioDef[1] }] : [];
   const rodilla = o.objetivo === 'Aumentar fuerza' ? 'rodillaFuerza' : 'rodilla';
-  const nota = `Principiante · ${o.objetivo} · ${lugar}. ${c.nota} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
+  const extras = [o.nivel && AJUSTE_NIVEL[o.nivel].nota, ajusteC?.nota].filter(Boolean).join(' ');
+  const nota = `Principiante · ${o.objetivo} · ${lugar}${o.nivel ? ` · nivel ${o.nivel.toLowerCase()}` : ''}${o.cuerpo ? ` · ${o.cuerpo.toLowerCase()}` : ''}. ${c.nota}${extras ? ` ${extras}` : ''} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
 
   const A: Rutina = { id: nuevoId(), nombre: `Inicio A · cuerpo completo (${lugar})`, nota,
-    ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2)), ej('core', 2)]), ...cardio] };
+    ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2, c.reps, false)), ej('core', 2, c.reps, false)]), ...cardio] };
   const B: Rutina = { id: nuevoId(), nombre: `Inicio B · cuerpo completo (${lugar})`, nota,
-    ejercicios: [...limpiar([...c.previos.length ? [ej('potencia2', 3, '5')] : [], ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2)), ej('core2', 2)]), ...cardio] };
+    ejercicios: [...limpiar([...c.previos.length ? [ej('potencia2', 3, '5', false)] : [], ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2, c.reps, false)), ej('core2', 2, c.reps, false)]), ...cardio] };
   const lista = [A, B];
   if (o.dias >= 4) {
     const cardioC = o.lugar === 'Casa' && !o.equipo.includes('Bicicleta o trotadora') ? 'aer-circuito' : 'aer-continuo-z2';

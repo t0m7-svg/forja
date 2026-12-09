@@ -134,6 +134,9 @@ Código: `src/lib/pliometria.ts`.
 - Al final arma **rutinas para principiantes** según lugar, equipamiento y objetivo (A y B de cuerpo completo, y C de
   resistencia aeróbica si entrena 4-5 días) y un plan de 8 semanas que empieza el próximo lunes.
   También están en Plan → **Rutinas para principiantes**.
+- En la pantalla de rutinas para principiantes también se pregunta el **nivel de actividad física** y el **tipo de cuerpo**
+  (endomorfo, mesomorfo, ectomorfo o "No sé", que lo omite). El nivel cambia las series (sedentario −1, avanzado +1) y
+  el tipo de cuerpo el trabajo aeróbico y los descansos. El somatotipo es solo orientativo.
 - Las rutinas ahora guardan **reps** (ej. 8-12, 30 s) y una **nota**; al entrenar se ve "Objetivo: 3 × 8-12".
 - Código: `src/app/guia.tsx`, `src/lib/anamnesis.ts`, `src/app/principiantes.tsx`, `src/lib/principiantes.ts`.
 
