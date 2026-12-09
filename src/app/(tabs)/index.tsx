@@ -1,52 +1,73 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Boton, Tarjeta } from '@/components/ui';
 import {
-  grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId, planes as planesDB,
+  atletas as atletasDB, grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
+  planes as planesDB,
 } from '@/lib/almacen';
-import { fmtKg, inicioSemana, nombreDe, volumenSesion } from '@/lib/calculos';
-import { avisar, confirmar } from '@/lib/confirmar';
+import { nombreDe } from '@/lib/calculos';
+import { avisar } from '@/lib/confirmar';
 import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
-import { iniciarEntrenamiento, sesionesDe } from '@/lib/iniciar';
-import { hoyToca, personasDe } from '@/lib/periodizacion';
-import { C, centrado, DEGRADADO } from '@/lib/estilo';
-import type { EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
+import { C, centrado } from '@/lib/estilo';
+import { iniciarEntrenamiento } from '@/lib/iniciar';
+import { colorMeso, desdePlantilla, hoyToca, personasDe, PLANTILLAS, semanaActual, semanas } from '@/lib/periodizacion';
+import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
 
-export default function Entrenar() {
+// Pantalla de inicio: la planificación (macro, meso y microciclos), lo que toca hoy y las rutinas (sesiones).
+export default function Plan() {
+  const [planes, setPlanes] = useState<Macrociclo[]>([]);
   const [rutinas, setRutinas] = useState<Rutina[]>([]);
   const [sesiones, setSesiones] = useState<Sesion[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
-  const [enCurso, setEnCurso] = useState<EntrenamientoEnCurso | null>(null);
-  const [planes, setPlanes] = useState<Macrociclo[]>([]);
+  const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [grupos, setGrupos] = useState<GrupoAtletas[]>([]);
-  // En tablet o computador las rutinas se muestran en 2 columnas.
+  const [enCurso, setEnCurso] = useState<EntrenamientoEnCurso | null>(null);
+  const [nuevo, setNuevo] = useState(false);
+  const [ayuda, setAyuda] = useState(false);
   const ancho = useWindowDimensions().width >= 700;
 
   const cargar = useCallback(async () => {
-    const [r, s, e, c] = await Promise.all([leerRutinas(), leerSesiones(), leerEjercicios(), leerEnCurso()]);
+    const [p, r, s, e, a, g, c] = await Promise.all([
+      planesDB.leer(), leerRutinas(), leerSesiones(), leerEjercicios(), atletasDB.leer(), gruposDB.leer(), leerEnCurso(),
+    ]);
+    setPlanes(p.sort((x, y) => y.inicio - x.inicio));
     setRutinas(r);
     setSesiones(s);
     setEjercicios(e);
+    setAtletas(a);
+    setGrupos(g);
     setEnCurso(c);
-    setPlanes(await planesDB.leer());
-    setGrupos(await gruposDB.leer());
   }, []);
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
-  const semana = sesionesDe(sesiones).filter((s) => s.inicio >= inicioSemana());
-  const volSemana = semana.reduce((t, s) => t + volumenSesion(s), 0);
-
-  const empezar = (rutina?: Rutina) => iniciarEntrenamiento(rutina);
+  async function crearPlan(plantilla: string) {
+    setNuevo(false);
+    const m = desdePlantilla(plantilla, rutinas);
+    await planesDB.guardar(m);
+    router.push(`/plan/${m.id}`);
+  }
 
   async function crearEjemplos() {
     for (const r of RUTINAS_EJEMPLO) await guardarRutina({ id: nuevoId(), ...r });
     cargar();
   }
+
+  const paraQuien = (m: Macrociclo) =>
+    !m.para ? 'Para ti'
+      : m.para.tipo === 'atleta' ? `Para ${atletas.find((a) => a.id === m.para!.id)?.nombre ?? 'atleta'}`
+        : `Grupo ${grupos.find((g) => g.id === m.para!.id)?.nombre ?? ''}`;
+
+  const hoy = planes
+    .map((p) => {
+      const h = hoyToca(p);
+      const r = h && rutinas.find((x) => x.id === h.rutinaId);
+      return h && r ? { p, h, r } : null;
+    })
+    .filter((x) => x != null);
 
   return (
     <ScrollView contentContainerStyle={[s.cont, centrado]}>
@@ -55,122 +76,170 @@ export default function Entrenar() {
           <Ionicons name="flame" size={22} color={C.acentoClaro} />
           <View style={{ flex: 1 }}>
             <Text style={s.enCursoTit}>Entrenamiento en curso</Text>
-            <Text style={s.enCursoSub}>{enCurso.nombre} · toca para continuar</Text>
+            <Text style={s.sub}>{enCurso.nombre} · toca para continuar</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={C.acentoClaro} />
         </Pressable>
       )}
 
-      <LinearGradient colors={DEGRADADO.tarjeta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
-        <View style={s.heroCab}>
-          <Text style={s.heroTit}>Esta semana</Text>
-          <Ionicons name="pulse" size={20} color={C.turquesa} />
-        </View>
-        <View style={s.resumen}>
-          <View style={s.dato}>
-            <Text style={s.datoNum}>{semana.length}</Text>
-            <Text style={s.datoTxt}>entrenamientos</Text>
+      {/* Lo que toca hoy según los macrociclos */}
+      {hoy.map(({ p, h, r }) => (
+        <Pressable key={p.id} onPress={() => iniciarEntrenamiento(r, personasDe(p, grupos))} style={s.hoy}>
+          <Ionicons name="calendar" size={22} color={C.turquesa} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.hoyEtq}>HOY TOCA · {p.nombre.toUpperCase()}</Text>
+            <Text style={s.hoyTit}>{r.nombre}</Text>
+            <Text style={s.sub}>Semana {h.semana.n + 1} · {h.semana.meso.tipo} · {h.semana.micro.tipo} · RPE {String(h.semana.micro.rpe).replace('.', ',')}</Text>
           </View>
-          <View style={s.separador} />
-          <View style={s.dato}>
-            <Text style={s.datoNum}>{fmtKg(volSemana)}</Text>
-            <Text style={s.datoTxt}>kg levantados</Text>
-          </View>
-        </View>
-      </LinearGradient>
+          <Ionicons name="play-circle" size={30} color={C.turquesa} />
+        </Pressable>
+      ))}
 
-      {/* Lo que toca hoy según tus macrociclos (pestaña Plan) */}
-      {planes.map((p) => {
-        const h = hoyToca(p);
-        const r = h && rutinas.find((x) => x.id === h.rutinaId);
-        if (!h || !r) return null;
+      {/* ---------- Macrociclos ---------- */}
+      <View style={s.seccion}>
+        <Text style={s.h2}>Macrociclos</Text>
+        <Pressable onPress={() => setAyuda(!ayuda)} hitSlop={10}>
+          <Ionicons name="help-circle-outline" size={22} color={C.suave} />
+        </Pressable>
+      </View>
+      {(ayuda || planes.length === 0) && (
+        <Tarjeta estilo={{ gap: 8 }}>
+          <Fila icono="planet-outline" t="Macrociclo" d="La temporada completa o la preparación para una meta (8 a 52 semanas)." />
+          <Fila icono="albums-outline" t="Mesociclo" d="Bloques de 2 a 6 semanas: acumulación, transformación, realización o transición." />
+          <Fila icono="calendar-outline" t="Microciclo" d="Una semana: tipo, volumen, RPE objetivo y qué rutina (sesión) toca cada día." />
+        </Tarjeta>
+      )}
+      <Boton titulo="Crear macrociclo" icono="add" onPress={() => setNuevo(true)} />
+
+      {planes.map((m) => {
+        const sem = semanas(m);
+        const actual = semanaActual(m);
         return (
-          <Pressable key={p.id} onPress={() => iniciarEntrenamiento(r, personasDe(p, grupos))} style={s.hoy}>
-            <Ionicons name="calendar" size={22} color={C.turquesa} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.hoyEtq}>HOY TOCA · {p.nombre.toUpperCase()}</Text>
-              <Text style={s.hoyTit}>{r.nombre}</Text>
-              <Text style={s.enCursoSub}>Semana {h.semana.n + 1} · {h.semana.meso.tipo} · {h.semana.micro.tipo} · RPE {String(h.semana.micro.rpe).replace('.', ',')}</Text>
-            </View>
-            <Ionicons name="play-circle" size={30} color={C.turquesa} />
+          <Pressable key={m.id} onPress={() => router.push(`/plan/${m.id}`)}>
+            <Tarjeta estilo={{ gap: 10 }}>
+              <View style={s.cab}>
+                <Text style={s.nombre}>{m.nombre}</Text>
+                <Ionicons name="chevron-forward" size={20} color={C.suave} />
+              </View>
+              <Text style={s.sub}>
+                {paraQuien(m)} · {m.mesociclos.length} mesociclos · {sem.length} microciclos
+                {actual != null ? ` · semana ${actual + 1}` : Date.now() < m.inicio ? ' · aún no empieza' : ' · terminado'}
+              </Text>
+              <View style={s.barra}>
+                {sem.map((w) => (
+                  <View key={w.n} style={[s.seg, { backgroundColor: colorMeso(w.meso.tipo), opacity: actual === w.n ? 1 : 0.55 }, actual === w.n && s.segHoy]} />
+                ))}
+              </View>
+              {actual != null && (
+                <Text style={s.actual}>
+                  {sem[actual].meso.nombre} ({sem[actual].meso.tipo}) · microciclo de {sem[actual].micro.tipo.toLowerCase()} · RPE {String(sem[actual].micro.rpe).replace('.', ',')}
+                </Text>
+              )}
+            </Tarjeta>
           </Pressable>
         );
       })}
 
-      <Boton titulo="Empezar entrenamiento libre" icono="add" onPress={() => empezar()} />
-
+      {/* ---------- Rutinas (las sesiones que se asignan a los días de cada microciclo) ---------- */}
       <View style={s.seccion}>
-        <Text style={s.h2}>Mis rutinas</Text>
+        <Text style={s.h2}>Rutinas</Text>
         <Pressable onPress={() => router.push('/rutina/nueva')} hitSlop={10} style={s.nueva}>
           <Ionicons name="add-circle" size={20} color={C.acentoClaro} />
           <Text style={s.nuevaTxt}>Nueva</Text>
         </Pressable>
       </View>
+      <Text style={s.sub}>Las rutinas son las sesiones que asignas a cada día de un microciclo. También puedes empezarlas cuando quieras.</Text>
 
       {rutinas.length === 0 && (
         <Tarjeta estilo={{ gap: 12 }}>
-          <Text style={s.vacioTxt}>
-            Una rutina es una plantilla con tus ejercicios y series, para no armarla cada vez que vas al gimnasio.
-          </Text>
           <Boton titulo="Crear mi primera rutina" variante="secundario" onPress={() => router.push('/rutina/nueva')} />
           <Boton titulo="Usar rutinas de ejemplo (gimnasio, casa y funcional)" variante="texto" onPress={crearEjemplos} />
         </Tarjeta>
       )}
 
+      <View style={s.grilla}>
+        {rutinas.map((r) => (
+          <View key={r.id} style={[s.rutina, { width: ancho ? '48.5%' : '100%' }]}>
+            <Pressable onPress={() => router.push(`/rutina/${r.id}`)} style={{ flex: 1 }}>
+              <Text style={s.rutinaNom} numberOfLines={1}>{r.nombre}</Text>
+              <Text style={s.sub} numberOfLines={1}>
+                {r.ejercicios.map((e) => nombreDe(ejercicios, e.ejercicioId)).join(' · ') || 'Sin ejercicios'}
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => iniciarEntrenamiento(r)} hitSlop={8} style={s.play}>
+              <Ionicons name="play" size={18} color="#fff" />
+            </Pressable>
+          </View>
+        ))}
+      </View>
+
+      <Boton titulo="Entrenamiento libre (sin rutina)" icono="flash-outline" variante="secundario" onPress={() => iniciarEntrenamiento()} />
+
       {sesiones.length === 0 && (
         <Boton
-          titulo="Probar la app con un plan de prueba de 4 semanas"
+          titulo="Probar la app con datos de ejemplo"
           icono="flask-outline"
           variante="texto"
           onPress={async () => {
             const n = await cargarDemo();
             await cargar();
-            avisar('Plan de prueba cargado', `Se agregaron ${n} entrenamientos de ejemplo, 2 atletas y un macrociclo. Míralos en Historial, Atletas y Plan; en Historial también puedes borrarlos.`);
+            avisar('Plan de prueba cargado', `Se agregaron un macrociclo de ejemplo, 3 rutinas, 2 atletas y ${n} entrenamientos. En Historial puedes borrarlos.`);
           }}
         />
       )}
 
-      <View style={s.grilla}>
-      {rutinas.map((r) => (
-        <Tarjeta key={r.id} estilo={{ gap: 10, width: ancho ? '48.5%' : '100%' }}>
-          <Pressable onPress={() => router.push(`/rutina/${r.id}`)} style={s.rutinaCab}>
-            <Text style={s.rutinaNom}>{r.nombre}</Text>
-            <Ionicons name="create-outline" size={20} color={C.suave} />
+      <Modal visible={nuevo} transparent animationType="fade" onRequestClose={() => setNuevo(false)}>
+        <Pressable style={s.fondo} onPress={() => setNuevo(false)}>
+          <Pressable style={s.modal} onPress={() => {}}>
+            <Text style={s.h3}>Elige una plantilla</Text>
+            <Text style={s.sub}>Después puedes cambiar todo: mesociclos, microciclos, volumen, RPE y la rutina de cada día.</Text>
+            {PLANTILLAS.map((p) => (
+              <Pressable key={p.id} onPress={() => crearPlan(p.id)} style={s.op}>
+                <Text style={s.opTit}>{p.nombre}</Text>
+                <Text style={s.sub}>{p.texto}</Text>
+              </Pressable>
+            ))}
           </Pressable>
-          <Text style={s.rutinaEj} numberOfLines={2}>
-            {r.ejercicios.map((e) => nombreDe(ejercicios, e.ejercicioId)).join(' · ') || 'Sin ejercicios'}
-          </Text>
-          <Boton titulo="Empezar" icono="play" onPress={() => empezar(r)} />
-        </Tarjeta>
-      ))}
-      </View>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
 
+function Fila({ icono, t, d }: { icono: 'planet-outline' | 'albums-outline' | 'calendar-outline'; t: string; d: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Ionicons name={icono} size={18} color={C.turquesa} style={{ marginTop: 1 }} />
+      <Text style={[s.sub, { flex: 1 }]}><Text style={{ color: C.tinta, fontWeight: '700' }}>{t}: </Text>{d}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  cont: { padding: 16, gap: 14, paddingBottom: 40 },
+  cont: { padding: 16, gap: 12, paddingBottom: 40 },
   enCurso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.acentoSuave, borderWidth: 1, borderColor: C.acento },
   enCursoTit: { color: C.tinta, fontWeight: '700', fontSize: 15 },
-  enCursoSub: { color: C.suave, fontSize: 13, marginTop: 2 },
   hoy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   hoyEtq: { color: C.turquesa, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   hoyTit: { color: C.tinta, fontSize: 18, fontWeight: '800', marginTop: 2 },
-  hero: { borderRadius: 20, padding: 18, gap: 12, borderWidth: 1, borderColor: '#3a2a5e' },
-  heroCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
-  resumen: { flexDirection: 'row', alignItems: 'center' },
-  dato: { flex: 1 },
-  separador: { width: 1, alignSelf: 'stretch', backgroundColor: '#3a2a5e', marginHorizontal: 12 },
-  datoNum: { color: C.turquesa, fontSize: 32, fontWeight: '800' },
-  datoTxt: { color: C.suave, fontSize: 13, marginTop: 2 },
   seccion: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   h2: { color: C.tinta, fontSize: 20, fontWeight: '800' },
+  h3: { color: C.tinta, fontSize: 17, fontWeight: '800' },
   nueva: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   nuevaTxt: { color: C.acentoClaro, fontSize: 16, fontWeight: '600' },
-  vacioTxt: { color: C.suave, fontSize: 14, lineHeight: 20 },
-  grilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' },
-  rutinaCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rutinaNom: { color: C.tinta, fontSize: 18, fontWeight: '700' },
-  rutinaEj: { color: C.suave, fontSize: 14, lineHeight: 20 },
+  sub: { color: C.suave, fontSize: 13, lineHeight: 18 },
+  cab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  nombre: { color: C.tinta, fontSize: 18, fontWeight: '700', flex: 1 },
+  barra: { flexDirection: 'row', gap: 2, height: 10 },
+  seg: { flex: 1, borderRadius: 3 },
+  segHoy: { borderWidth: 2, borderColor: '#fff' },
+  actual: { color: C.turquesa, fontSize: 13, fontWeight: '700' },
+  grilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
+  rutina: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.linea },
+  rutinaNom: { color: C.tinta, fontSize: 16, fontWeight: '700' },
+  play: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.acento, alignItems: 'center', justifyContent: 'center' },
+  fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
+  modal: { backgroundColor: C.panel, borderRadius: 18, padding: 18, gap: 10, borderWidth: 1, borderColor: C.linea, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  op: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4, borderWidth: 1, borderColor: C.linea },
+  opTit: { color: C.acentoClaro, fontSize: 16, fontWeight: '700' },
 });

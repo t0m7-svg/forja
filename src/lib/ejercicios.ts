@@ -1,3 +1,4 @@
+import { EJERCICIOS_CALENTAMIENTO } from './calentamiento';
 import type { Ejercicio } from './tipos';
 
 // Biblioteca inicial de ejercicios.
@@ -278,6 +279,8 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   { id: 'muscle-snatch', video: 'uUzfvKNPaZc', categorias: ['Halterofilia'], descanso: 90, nombre: 'Muscle snatch', grupo: 'Halterofilia', equipo: 'Barra',
     primarios: ['Trapecio', 'Deltoide lateral'], secundarios: ['Deltoide posterior', 'Glúteo mayor', 'Erectores espinales'],
     tecnica: ['Tirón de arranque sin meterse bajo la barra.', 'Codos altos y gira los brazos para llevar la barra arriba.', 'Termina con los brazos bloqueados, sin doblar las rodillas.', 'Buen ejercicio técnico y de calentamiento.'] },
+  // ---------- Calentamiento RAMP (ver calentamiento.ts) ----------
+  ...EJERCICIOS_CALENTAMIENTO,
 ];
 
 // Rutinas de ejemplo que se pueden crear con un toque si no tienes ninguna.

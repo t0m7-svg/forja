@@ -17,15 +17,11 @@ export default function LayoutPestanas() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: 'Entrenar', tabBarIcon: ({ color, size }) => <Ionicons name="barbell" color={color as string} size={size} /> }}
+        options={{ title: 'Plan', tabBarIcon: ({ color, size }) => <Ionicons name="git-network-outline" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
         name="historial"
         options={{ title: 'Historial', tabBarIcon: ({ color, size }) => <Ionicons name="calendar" color={color as string} size={size} /> }}
-      />
-      <Tabs.Screen
-        name="plan"
-        options={{ title: 'Plan', tabBarIcon: ({ color, size }) => <Ionicons name="git-network-outline" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
         name="ejercicios"

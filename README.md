@@ -100,7 +100,20 @@ los récords y la columna Anterior sin haber entrenado. Para quitarlos, baja al 
 - En Historial y en cada ejercicio puedes filtrar por atleta ("Yo" = tú).
 - Supuesto: el cronómetro de descanso es uno solo para todo el grupo.
 
-## Periodización (pestaña Plan)
+## Calentamiento RAMP
+
+Basado en el sistema RAMP de Ian Jeffreys (libro "El Calentamiento"): 40 ejercicios en la categoría **Calentamiento**,
+ordenados por fase:
+- **R · Aumentar (Raise)**: 3-5 min de movimiento suave que sube de a poco (trote, skipping, shuffle, carioca, máquina).
+- **A · Activar**: 1-3 ejercicios solo si hay una zona débil (rotaciones de hombro con banda, Y-T-L, glúteo, pie, plancha).
+- **M · Movilizar**: 4-5 ejercicios de 8-12 reps por todo el rango (zancadas, sentadillas, oruga, spiderman, una pierna).
+- **P · Potenciar**: intensidad creciente hasta esfuerzos máximos (saltos, aceleraciones y series de aproximación).
+
+Al empezar un entrenamiento aparece **Agregar calentamiento RAMP** con 3 calentamientos listos (tren inferior, tren superior
+y potencia/halterofilia). Los ejercicios de calentamiento no tienen descanso automático. En los de tiempo o distancia, REPS = segundos o metros.
+Código: `src/lib/calentamiento.ts`.
+
+## Periodización (pestaña Plan, la de inicio)
 
 - **Macrociclo**: la temporada o preparación completa (por ejemplo 12 semanas hasta una competencia).
 - **Mesociclo**: bloque de 2 a 6 semanas. Tipos (periodización por bloques, Issurin):
@@ -109,6 +122,7 @@ los récords y la columna Anterior sin haber entrenado. Para quitarlos, baja al 
 - **Microciclo**: una semana. Tipo (introductorio, carga, choque, descarga, competencia, recuperación),
   volumen en % de lo habitual, RPE objetivo y qué rutina toca cada día.
 - Plantillas: Fuerza 12 semanas, Hipertrofia 8 semanas, Halterofilia 10 semanas o En blanco. Todo se puede editar.
+- La app abre en **Plan**: ahí están lo que toca hoy, los macrociclos y las rutinas (sesiones). Ya no existe la pestaña Entrenar.
 - El plan muestra dos gráficos (volumen e intensidad por semana), el cumplimiento de cada semana (días entrenados / planificados)
   y en Entrenar aparece la tarjeta **Hoy toca** con la rutina del día.
 - Código: `src/lib/periodizacion.ts`, `src/app/(tabs)/plan.tsx` y `src/app/plan/[id].tsx`.

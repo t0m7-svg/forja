@@ -6,7 +6,8 @@ import { Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View }
 import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { C, centrado } from '@/lib/estilo';
-import { GRUPOS, MUSCULOS, type Categoria, type Ejercicio, type Musculo } from '@/lib/tipos';
+import { GRUPOS, MUSCULOS, type Categoria, type Ejercicio, type Musculo , FASES_RAMP } from '@/lib/tipos';
+import { NOMBRE_FASE } from '@/lib/calentamiento';
 
 const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -36,7 +37,11 @@ export default function Ejercicios() {
         { title: `${musculo}: secundario`, data: lista.filter((e) => coincide(e) && e.secundarios.includes(musculo)) },
       ].filter((x) => x.data.length > 0);
     }
-    return GRUPOS.map((g) => ({ title: g, data: lista.filter((e) => e.grupo === g && coincide(e)) })).filter((x) => x.data.length > 0);
+    // El calentamiento se separa por fase RAMP (en el orden en que se hace).
+    return [
+      ...GRUPOS.filter((g) => g !== 'Calentamiento').map((g) => ({ title: g, data: lista.filter((e) => e.grupo === g && coincide(e)) })),
+      ...FASES_RAMP.map((f) => ({ title: `Calentamiento · ${NOMBRE_FASE[f]}`, data: lista.filter((e) => e.fase === f && coincide(e)) })),
+    ].filter((x) => x.data.length > 0);
   }, [lista, busqueda, musculo, categoria]);
 
   return (

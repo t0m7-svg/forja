@@ -11,6 +11,7 @@ import { atletas as atletasDB, leerEjercicios, leerSesiones } from '@/lib/almace
 import { fmtFecha, fmtKg, fmtReloj, unoRM, volumen } from '@/lib/calculos';
 import { C, centrado } from '@/lib/estilo';
 import { IMAGENES } from '@/lib/imagenes';
+import { NOMBRE_FASE, TEXTO_FASE } from '@/lib/calentamiento';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
 import { sesionesDe } from '@/lib/iniciar';
 import { type Atleta, CATEGORIAS, type Ejercicio, type Serie, type Sesion } from '@/lib/tipos';
@@ -81,7 +82,13 @@ export default function DetalleEjercicio() {
 
         {ej && (
           <Tarjeta estilo={{ gap: 10 }}>
-            <Text style={s.meta}>{ej.grupo} · {ej.equipo} · descanso sugerido {fmtReloj(ej.descanso)}</Text>
+            <Text style={s.meta}>{ej.grupo} · {ej.equipo}{ej.descanso ? ` · descanso sugerido ${fmtReloj(ej.descanso)}` : ''}</Text>
+            {ej.fase && (
+              <View style={s.fase}>
+                <Text style={s.faseTit}>{NOMBRE_FASE[ej.fase]}</Text>
+                <Text style={s.nota}>{TEXTO_FASE[ej.fase]}</Text>
+              </View>
+            )}
             <View style={s.chips}>
               {ej.categorias.map((c) => <Text key={c} style={s.chip}>{CATEGORIAS.find((x) => x.id === c)?.nombre ?? c}</Text>)}
             </View>
@@ -202,6 +209,8 @@ const s = StyleSheet.create({
   datoN: { color: C.turquesa, fontSize: 20, fontWeight: '800' },
   datoT: { color: C.suave, fontSize: 12, marginTop: 2 },
   h3: { color: C.tinta, fontSize: 17, fontWeight: '700' },
+  fase: { backgroundColor: C.acentoSuave, borderRadius: 10, padding: 10, gap: 4, borderWidth: 1, borderColor: C.acento },
+  faseTit: { color: C.turquesa, fontSize: 14, fontWeight: '800' },
   sel: { color: C.turquesa, fontSize: 13, fontWeight: '700' },
   nota: { color: C.suave, fontSize: 12, lineHeight: 17 },
   fecha: { color: C.acentoClaro, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },

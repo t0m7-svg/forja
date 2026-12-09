@@ -17,6 +17,7 @@ import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
+import { CALENTAMIENTOS } from '@/lib/calentamiento';
 import { sesionesDe } from '@/lib/iniciar';
 import type { Atleta, EjercicioEnCurso, EntrenamientoEnCurso, Ejercicio, Serie, Sesion } from '@/lib/tipos';
 
@@ -35,6 +36,7 @@ export default function PantallaEntrenar() {
   const [preguntarRpe, setPreguntarRpe] = useState(true);
   const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [elegirAtleta, setElegirAtleta] = useState(false);
+  const [elegirCal, setElegirCal] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -155,9 +157,12 @@ export default function PantallaEntrenar() {
     if (marcando) {
       vibro.current = false;
       // Descanso sugerido según el ejercicio (multiarticulares pesados: más largo).
-      const seg = ejercicios.find((x) => x.id === ent!.ejercicios[ei].ejercicioId)?.descanso || 90;
-      setTotalDescanso(seg);
-      setFinDescanso(Date.now() + seg * 1000);
+      // Los ejercicios de calentamiento no tienen descanso (0): se pasa directo al siguiente.
+      const seg = ejercicios.find((x) => x.id === ent!.ejercicios[ei].ejercicioId)?.descanso ?? 90;
+      if (seg > 0) {
+        setTotalDescanso(seg);
+        setFinDescanso(Date.now() + seg * 1000);
+      } else setFinDescanso(null);
       if (preguntarRpe && serie.rpe == null) setRpeSel({ ei, si });
     }
   }
@@ -206,6 +211,23 @@ export default function PantallaEntrenar() {
       [lista[ei], lista[j]] = [lista[j], lista[ei]];
       return { ...e, ejercicios: lista };
     });
+  }
+
+  // Agrega un calentamiento RAMP al principio (a todos los atletas si es en grupo).
+  function agregarCalentamiento(id: string) {
+    setElegirCal(false);
+    const c = CALENTAMIENTOS.find((x) => x.id === id);
+    if (!c) return;
+    const nuevos: EjercicioEnCurso[] = c.ejercicios.map((e) => ({
+      ejercicioId: e.ejercicioId,
+      series: Array.from({ length: e.series }, () => ({ kg: '', reps: String(e.reps), hecha: false })),
+    }));
+    const sinCal = (l: EjercicioEnCurso[]) => l.filter((x) => !x.ejercicioId.startsWith('cal-'));
+    actualizar((e) => ({
+      ...e,
+      ejercicios: [...nuevos, ...sinCal(e.ejercicios)],
+      otros: e.otros?.map((o) => ({ ...o, ejercicios: [...nuevos.map((n) => ({ ...n, series: n.series.map((z) => ({ ...z })) })), ...sinCal(o.ejercicios)] })),
+    }));
   }
 
   // En grupo, el ejercicio nuevo se agrega a todos los atletas.
@@ -323,6 +345,17 @@ export default function PantallaEntrenar() {
                 </Pressable>
               )}
             </ScrollView>
+          )}
+
+          {!ent.ejercicios.some((x) => x.ejercicioId.startsWith('cal-')) && (
+            <Pressable onPress={() => setElegirCal(true)} style={s.calBtn}>
+              <Ionicons name="flame" size={20} color={C.turquesa} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.calTit}>Agregar calentamiento RAMP</Text>
+                <Text style={s.calSub}>Aumentar · Activar y Movilizar · Potenciar (10-15 min)</Text>
+              </View>
+              <Ionicons name="add-circle" size={24} color={C.turquesa} />
+            </Pressable>
           )}
 
           {ent.ejercicios.map((x, ei) => {
@@ -449,6 +482,23 @@ export default function PantallaEntrenar() {
           </View>
         </Pressable>
       </Modal>
+      <Modal visible={elegirCal} transparent animationType="fade" onRequestClose={() => setElegirCal(false)}>
+        <Pressable style={s.fondoModal} onPress={() => setElegirCal(false)}>
+          <View style={s.modal}>
+            <Text style={s.modalTit}>Calentamiento RAMP</Text>
+            {CALENTAMIENTOS.map((c) => (
+              <Pressable key={c.id} onPress={() => agregarCalentamiento(c.id)} style={s.modalFila}>
+                <Ionicons name="flame-outline" size={18} color={C.turquesa} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.modalTxt}>{c.nombre}</Text>
+                  <Text style={s.ayuda2}>{c.texto}</Text>
+                </View>
+              </Pressable>
+            ))}
+            <Text style={s.ayuda}>Se agrega al inicio. En los ejercicios por tiempo o distancia, REPS = segundos o metros.</Text>
+          </View>
+        </Pressable>
+      </Modal>
       <SelectorEjercicios visible={selector} onCerrar={() => setSelector(false)} onElegir={agregarEjercicios} />
     </SafeAreaView>
   );
@@ -495,6 +545,10 @@ const s = StyleSheet.create({
   dBtn: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.panel2, borderRadius: 8 },
   dBtnTxt: { color: C.tinta, fontWeight: '600' },
   atletas: { gap: 8 },
+  calBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa, borderStyle: 'dashed' },
+  calTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
+  calSub: { color: C.suave, fontSize: 12, marginTop: 2 },
+  ayuda2: { color: C.suave, fontSize: 12, marginTop: 2 },
   atleta: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea },
   atletaOn: { backgroundColor: C.acento, borderColor: C.acentoClaro },
   atletaTxt: { color: C.tinta, fontWeight: '700', fontSize: 14 },
