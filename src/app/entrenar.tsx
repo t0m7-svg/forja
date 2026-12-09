@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DescansoPantalla, type Siguiente } from '@/components/DescansoPantalla';
 import { EditorDescanso } from '@/components/EditorDescanso';
 import { Herramientas } from '@/components/Herramientas';
 import { SelectorEjercicios } from '@/components/SelectorEjercicios';
@@ -34,6 +35,7 @@ export default function PantallaEntrenar() {
   // Qué descanso corre: entre series o cambio de ejercicio, y de qué ejercicio.
   const [infoDescanso, setInfoDescanso] = useState<{ ei: number; tipo: 'serie' | 'cambio' } | null>(null);
   const [prefDescanso, setPrefDescanso] = useState<Record<string, DescansoEjercicio>>({});
+  const [minimizado, setMinimizado] = useState(false);
   const [editarDescanso, setEditarDescanso] = useState<{ ei: number; foco?: 'serie' | 'cambio' } | null>(null);
   const vibro = useRef(false);
   // Serie cuyo RPE se está anotando.
@@ -96,6 +98,28 @@ export default function PantallaEntrenar() {
       else { setTotalDescanso(nuevo); setFinDescanso(inicio + nuevo * 1000); }
     }
     setEditarDescanso(null);
+  }
+
+  // Qué viene después del descanso: la próxima serie sin marcar (o el primer ejercicio que sigue).
+  function siguienteTras(ei: number, tipo: 'serie' | 'cambio'): Siguiente | undefined {
+    if (!ent) return undefined;
+    const carga = (x: EjercicioEnCurso, si: number) => {
+      const z = x.series[si];
+      const ant = ultimasSeries(hist, x.ejercicioId)[si];
+      const kg = z?.kg || (ant ? String(ant.kg) : '');
+      const reps = z?.reps || (ant ? String(ant.reps) : '');
+      return kg && num(kg) > 0 ? `${kg} kg × ${reps || '?'}` : reps ? `${reps} reps` : undefined;
+    };
+    if (tipo === 'serie') {
+      const x = ent.ejercicios[ei];
+      const si = x?.series.findIndex((z) => !z.hecha) ?? -1;
+      if (!x || si < 0) return undefined;
+      return { etiqueta: `Siguiente serie · ${si + 1} de ${x.series.length}`, titulo: nombreDe(ejercicios, x.ejercicioId), carga: carga(x, si) };
+    }
+    const x = ent.ejercicios.slice(ei + 1).find((y) => y.series.some((z) => !z.hecha));
+    if (!x) return undefined;
+    const si = x.series.findIndex((z) => !z.hecha);
+    return { etiqueta: 'Siguiente ejercicio', titulo: nombreDe(ejercicios, x.ejercicioId), carga: carga(x, si), detalle: `Serie ${si + 1} de ${x.series.length}${x.meta ? ` · objetivo ${x.meta}` : ''}` };
   }
 
   // Historial del atleta que se está mostrando (para la columna Anterior).
@@ -197,6 +221,7 @@ export default function PantallaEntrenar() {
         setTotalDescanso(seg);
         setFinDescanso(Date.now() + seg * 1000);
         setInfoDescanso({ ei, tipo: ultima ? 'cambio' : 'serie' });
+        setMinimizado(false);
       } else setFinDescanso(null);
       if (preguntarRpe && serie.rpe == null) setRpeSel({ ei, si });
     }
@@ -457,21 +482,35 @@ export default function PantallaEntrenar() {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {finDescanso && !minimizado && infoDescanso && (
+        <DescansoPantalla
+          restante={restante}
+          total={totalDescanso}
+          tipo={infoDescanso.tipo}
+          siguiente={siguienteTras(infoDescanso.ei, infoDescanso.tipo)}
+          onMenos={() => cambiarDescanso(-15)}
+          onMas={() => cambiarDescanso(15)}
+          onSaltar={() => setFinDescanso(null)}
+          onEditar={() => setEditarDescanso({ ei: infoDescanso.ei, foco: infoDescanso.tipo })}
+          onMinimizar={() => setMinimizado(true)}
+        />
+      )}
+
       {finDescanso ? (
-        <View style={s.descansoOn}>
+        <Pressable style={s.descansoOn} onPress={() => setMinimizado(false)}>
           <View style={[s.barra, { width: `${Math.max(0, Math.min(100, (restante / totalDescanso) * 100))}%` }]} />
           <View style={[centrado, s.descansoFila]}>
-            <Pressable style={{ flex: 1 }} onPress={() => infoDescanso && setEditarDescanso({ ei: infoDescanso.ei, foco: infoDescanso.tipo })}>
+            <Pressable style={{ flex: 1 }} onPress={() => setMinimizado(false)}>
               <Text style={s.descansoEtq} numberOfLines={1}>
                 {infoDescanso?.tipo === 'cambio' ? `CAMBIO → ${nombreDe(ejercicios, ent.ejercicios[infoDescanso.ei + 1]?.ejercicioId ?? '').toUpperCase()}` : 'DESCANSO'}
               </Text>
-              <Text style={s.descansoReloj}>{fmtReloj(restante)} <Ionicons name="pencil" size={14} color={C.suave} /></Text>
+              <Text style={s.descansoReloj}>{fmtReloj(restante)} <Ionicons name="expand" size={14} color={C.suave} /></Text>
             </Pressable>
             <Pressable onPress={() => cambiarDescanso(-15)} style={s.dBtn}><Text style={s.dBtnTxt}>−15</Text></Pressable>
             <Pressable onPress={() => cambiarDescanso(15)} style={s.dBtn}><Text style={s.dBtnTxt}>+15</Text></Pressable>
             <Pressable onPress={() => setFinDescanso(null)} style={[s.dBtn, s.dBtnSaltar]}><Text style={s.dBtnTxt}>Saltar</Text></Pressable>
           </View>
-        </View>
+        </Pressable>
       ) : (
         <View style={s.descanso}>
           <View style={[centrado, s.descansoFila]}>
