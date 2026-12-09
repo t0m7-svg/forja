@@ -9,7 +9,7 @@ import { ImportarModal } from '@/components/Compartir';
 import { SoloHoy } from '@/components/SoloHoy';
 import { Boton, Tarjeta } from '@/components/ui';
 import {
-  leerPerfil, atletas as atletasDB, grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
+  borrarRutina, leerPerfil, atletas as atletasDB, grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
   planes as planesDB,
 } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
@@ -23,6 +23,7 @@ import { colorMeso, desdePlantilla, hoyToca, personasDe, PLANTILLAS, semanaActua
 import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
 
 const K_SOLO_HOY = 'forja.solo-hoy.v1';
+const K_GUIA = 'forja.guia-vista.v1';
 
 // Pantalla de inicio: la planificación (macro, meso y microciclos), lo que toca hoy y las rutinas (sesiones).
 export default function Plan() {
@@ -38,7 +39,6 @@ export default function Plan() {
   const [importar, setImportar] = useState(false);
   const [soloHoy, setSoloHoy] = useState(false);
   const [siempreHoy, setSiempreHoy] = useState(false);
-  const [conGuia, setConGuia] = useState(true);
   // Mensaje de Forja copiado en el portapapeles (solo Android; en iPhone pedir el portapapeles muestra un aviso cada vez).
   const [copiado, setCopiado] = useState<string | null>(null);
   const ancho = useWindowDimensions().width >= 700;
@@ -54,7 +54,12 @@ export default function Plan() {
     setAtletas(a);
     setGrupos(g);
     setEnCurso(c);
-    leerPerfil().then((x) => setConGuia(!!x.anamnesis));
+    // Guía de inicio: se abre sola UNA vez, la primera vez que se usa la app (sin entrenamientos ni guía hecha).
+    if (!(await AsyncStorage.getItem(K_GUIA))) {
+      await AsyncStorage.setItem(K_GUIA, '1');
+      const per = await leerPerfil();
+      if (!per.anamnesis && s.length === 0) router.push('/guia');
+    }
   }, []);
   useFocusEffect(useCallback(() => {
     cargar();
@@ -105,6 +110,13 @@ export default function Plan() {
     // En modo "Solo hoy" se esconden las pestañas y el título: solo queda lo de hoy.
     navegacion.setOptions({ tabBarStyle: soloHoy ? { display: 'none' } : { backgroundColor: '#000000', borderTopColor: C.linea }, headerShown: !soloHoy });
   }, [soloHoy, navegacion]);
+
+  // Borrar una rutina directo desde la lista (sin abrirla). Se quita de la pantalla al tiro.
+  async function borrarRapido(r: Rutina) {
+    if (!(await confirmar('Borrar rutina', `¿Borrar "${r.nombre}"? Tu historial no se borra.`, 'Borrar'))) return;
+    setRutinas((l) => l.filter((x) => x.id !== r.id));
+    await borrarRutina(r.id);
+  }
 
   async function activarSoloHoy() {
     setSoloHoy(true);
@@ -168,17 +180,6 @@ export default function Plan() {
           Al abrir la app: <Text style={{ color: C.acentoClaro, fontWeight: '700' }}>{siempreHoy ? 'modo Solo hoy' : 'Plan completo'}</Text> (toca para cambiar)
         </Text>
       </Pressable>
-
-      {!conGuia && sesiones.length === 0 && (
-        <Pressable onPress={() => router.push('/guia')} style={s.guia}>
-          <Ionicons name="sparkles" size={22} color={C.turquesa} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.enCursoTit}>¿Recién empiezas?</Text>
-            <Text style={s.sub}>Guía de inicio (3 min): unas preguntas y te armamos rutinas y un plan de 8 semanas.</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={C.acentoClaro} />
-        </Pressable>
-      )}
 
       {/* Lo que toca hoy según los macrociclos */}
       {hoy.map(({ p, h, r, personas }) => (
@@ -262,11 +263,14 @@ export default function Plan() {
       <View style={s.grilla}>
         {rutinas.map((r) => (
           <View key={r.id} style={[s.rutina, { width: ancho ? '48.5%' : '100%' }]}>
-            <Pressable onPress={() => router.push(`/rutina/${r.id}`)} style={{ flex: 1 }}>
+            <Pressable onPress={() => router.push(`/rutina/${r.id}`)} onLongPress={() => borrarRapido(r)} delayLongPress={350} style={{ flex: 1 }}>
               <Text style={s.rutinaNom} numberOfLines={1}>{r.nombre}</Text>
               <Text style={s.sub} numberOfLines={1}>
                 {r.ejercicios.map((e) => nombreDe(ejercicios, e.ejercicioId)).join(' · ') || 'Sin ejercicios'}
               </Text>
+            </Pressable>
+            <Pressable onPress={() => borrarRapido(r)} hitSlop={8} style={s.borrarBtn}>
+              <Ionicons name="trash-outline" size={17} color={C.suave} />
             </Pressable>
             <Pressable onPress={() => iniciarEntrenamiento(r)} hitSlop={8} style={s.play}>
               <Ionicons name="play" size={18} color="#fff" />
@@ -322,7 +326,6 @@ function Fila({ icono, t, d }: { icono: 'planet-outline' | 'albums-outline' | 'c
 const s = StyleSheet.create({
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
   enCurso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.acentoSuave, borderWidth: 1, borderColor: C.acento },
-  guia: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   enCursoTit: { color: C.tinta, fontWeight: '700', fontSize: 15 },
   hoy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   hoyEtq: { color: C.turquesa, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
@@ -343,6 +346,7 @@ const s = StyleSheet.create({
   rutina: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.linea },
   rutinaNom: { color: C.tinta, fontSize: 16, fontWeight: '700' },
   play: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.acento, alignItems: 'center', justifyContent: 'center' },
+  borrarBtn: { padding: 8, marginRight: 4 },
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
   modal: { backgroundColor: C.panel, borderRadius: 18, padding: 18, gap: 10, borderWidth: 1, borderColor: C.linea, width: '100%', maxWidth: 480, alignSelf: 'center' },
   op: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4, borderWidth: 1, borderColor: C.linea },

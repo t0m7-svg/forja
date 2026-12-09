@@ -3,13 +3,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FichaEjercicio } from '@/components/FichaEjercicio';
 import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { Boton } from '@/components/ui';
-import { crearEjercicio, leerEjercicios } from '@/lib/almacen';
+import { crearEjercicio, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { C, centrado } from '@/lib/estilo';
-import { GRUPOS, type Categoria, type Ejercicio, type Grupo } from '@/lib/tipos';
+import { GRUPOS, MUSCULOS, type Categoria, type Ejercicio, type Grupo, type Musculo } from '@/lib/tipos';
 
 // Ventana para buscar y elegir uno o varios ejercicios (o crear uno nuevo).
+// Reemplaza a la antigua pestaña Ejercicios: filtros por categoría, grupo y músculo, veces que lo hiciste
+// y el botón (i) que abre la ficha con técnica, fotos, video y récords.
 export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
   visible: boolean;
   onCerrar: () => void;
@@ -21,10 +24,21 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
   const [categoria, setCategoria] = useState<Categoria | null>(null);
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [creando, setCreando] = useState(false);
+  const [musculo, setMusculo] = useState<Musculo | null>(null);
+  const [veces, setVeces] = useState<Record<string, number>>({});
+  const [ficha, setFicha] = useState<Ejercicio | null>(null);
 
   useEffect(() => {
     if (visible) {
       leerEjercicios().then(setLista);
+      // Cuántas veces hiciste cada ejercicio (se muestra como "3×").
+      leerSesiones().then((ss) => {
+        const v: Record<string, number> = {};
+        ss.forEach((x) => x.ejercicios.forEach((e) => { v[e.ejercicioId] = (v[e.ejercicioId] ?? 0) + 1; }));
+        setVeces(v);
+      });
+      setMusculo(null);
+      setFicha(null);
       setElegidos([]);
       setBusqueda('');
       setGrupo(null);
@@ -35,8 +49,11 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
 
   const filtrados = useMemo(() => {
     const q = sinTildes(busqueda.trim());
-    return lista.filter((e) => (!grupo || e.grupo === grupo) && (!categoria || e.categorias.includes(categoria)) && (!q || sinTildes(e.nombre).includes(q)));
-  }, [lista, busqueda, grupo, categoria]);
+    const base = lista.filter((e) => (!grupo || e.grupo === grupo) && (!categoria || e.categorias.includes(categoria)) && (!q || sinTildes(e.nombre).includes(q)));
+    if (!musculo) return base;
+    // Por músculo: primero donde trabaja como principal, después donde ayuda.
+    return [...base.filter((e) => e.primarios.includes(musculo)), ...base.filter((e) => e.secundarios.includes(musculo))];
+  }, [lista, busqueda, grupo, categoria, musculo]);
 
   function alternar(id: string) {
     setElegidos((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
@@ -81,7 +98,18 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
           ))}
         </ScrollView>
 
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingTop: 0 }]} style={{ flexGrow: 0, flexShrink: 0 }}>
+          <Text style={s.filtroTit}>Músculo:</Text>
+          {[null, ...MUSCULOS].map((m) => (
+            <Pressable key={m ?? 'todos'} onPress={() => setMusculo(m)} style={[s.chip, musculo === m && s.chipOn]}>
+              <Text style={[s.chipTxt, musculo === m && s.chipTxtOn]}>{m ?? 'Todos'}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+
         <FlatList
+          initialNumToRender={14}
+          windowSize={7}
           data={filtrados}
           keyExtractor={(e) => e.id}
           keyboardShouldPersistTaps="handled"
@@ -111,8 +139,15 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
               <Pressable onPress={() => alternar(item.id)} style={[s.fila, on && s.filaOn]}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.nombre}>{item.nombre}</Text>
-                  <Text style={s.meta} numberOfLines={1}>{item.primarios.length ? item.primarios.join(', ') : item.grupo} · {item.equipo}{item.propio ? ' · propio' : ''}</Text>
+                  <Text style={s.meta} numberOfLines={1}>
+                    {musculo && !item.primarios.includes(musculo) ? 'Secundario · ' : ''}
+                    {item.primarios.length ? item.primarios.join(', ') : item.grupo} · {item.equipo}{item.propio ? ' · propio' : ''}
+                  </Text>
                 </View>
+                {veces[item.id] ? <Text style={s.veces}>{veces[item.id]}×</Text> : null}
+                <Pressable onPress={() => setFicha(item)} hitSlop={10} style={{ paddingHorizontal: 6 }}>
+                  <Ionicons name="information-circle-outline" size={24} color={C.turquesa} />
+                </Pressable>
                 <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? C.acentoClaro : C.linea} />
               </Pressable>
             );
@@ -129,6 +164,22 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
         )}
         </View>
       </SafeAreaView>
+
+      {/* Ficha del ejercicio (técnica, fotos, video, récords) sin salir del selector. */}
+      <Modal visible={ficha != null} animationType="slide" onRequestClose={() => setFicha(null)}>
+        <SafeAreaView style={s.raiz} edges={['top', 'bottom']}>
+          <View style={[s.cabecera, centrado]}>
+            <Pressable onPress={() => setFicha(null)} hitSlop={10}><Text style={s.cancelar}>‹ Volver</Text></Pressable>
+            <Text style={[s.titulo, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>{ficha?.nombre}</Text>
+            <Pressable
+              onPress={() => { if (ficha && !elegidos.includes(ficha.id)) alternar(ficha.id); setFicha(null); }}
+              hitSlop={10}>
+              <Text style={[s.cancelar, { textAlign: 'right' }]}>{ficha && elegidos.includes(ficha.id) ? 'Elegido' : 'Elegir'}</Text>
+            </Pressable>
+          </View>
+          {ficha && <FichaEjercicio id={ficha.id} />}
+        </SafeAreaView>
+      </Modal>
     </Modal>
   );
 }
@@ -152,6 +203,8 @@ const s = StyleSheet.create({
   filaOn: { backgroundColor: C.panel },
   nombre: { color: C.tinta, fontSize: 16, fontWeight: '600' },
   meta: { color: C.suave, fontSize: 13, marginTop: 2 },
+  veces: { color: C.suave, fontSize: 13, marginRight: 4 },
+  filtroTit: { color: C.suave, fontSize: 12, fontWeight: '700', alignSelf: 'center' },
   crear: { padding: 16, gap: 12 },
   crearTxt: { color: C.tinta, fontSize: 15 },
   pie: { position: 'absolute', left: 16, right: 16, bottom: 32 },

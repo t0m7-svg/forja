@@ -59,7 +59,16 @@ export default function EditarRutina() {
 
   return (
     <>
-      <Stack.Screen options={{ title: esNueva ? 'Nueva rutina' : 'Editar rutina' }} />
+      <Stack.Screen
+        options={{
+          title: esNueva ? 'Nueva rutina' : 'Editar rutina',
+          headerRight: esNueva ? undefined : () => (
+            <Pressable onPress={borrar} hitSlop={10} style={{ paddingHorizontal: 8 }}>
+              <Ionicons name="trash-outline" size={22} color={C.peligro} />
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView contentContainerStyle={[s.cont, centrado]} keyboardShouldPersistTaps="handled">
         <TextInput
           style={s.nombre}

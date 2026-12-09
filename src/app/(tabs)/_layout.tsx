@@ -24,10 +24,6 @@ export default function LayoutPestanas() {
         options={{ title: 'Historial', tabBarIcon: ({ color, size }) => <Ionicons name="calendar" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
-        name="ejercicios"
-        options={{ title: 'Ejercicios', tabBarIcon: ({ color, size }) => <Ionicons name="list" color={color as string} size={size} /> }}
-      />
-      <Tabs.Screen
         name="atletas"
         options={{ title: 'Atletas', tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} /> }}
       />

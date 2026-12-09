@@ -34,9 +34,19 @@ async function escribir(clave: string, valor: unknown) {
 export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // ---------- Ejercicios ----------
+// Ordenar ~230 ejercicios con localeCompare(…, 'es') en cada lectura era lento en Android (Hermes crea un
+// "collator" por comparación). Se usa un solo Intl.Collator y la lista ordenada queda guardada en memoria.
+const collator = new Intl.Collator('es');
+let cacheEjercicios: { clave: string; lista: Ejercicio[] } | null = null;
 export async function leerEjercicios(): Promise<Ejercicio[]> {
-  const propios = (await leer<Ejercicio[]>(K.propios, [])).map((e) => ({ ...e, primarios: e.primarios ?? [], secundarios: e.secundarios ?? [], categorias: e.categorias ?? ['Gimnasio'], descanso: e.descanso ?? 90 }));
-  return [...EJERCICIOS_BASE, ...propios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const txt = (await AsyncStorage.getItem(K.propios)) ?? '[]';
+  if (cacheEjercicios?.clave === txt) return cacheEjercicios.lista;
+  let crudos: Ejercicio[] = [];
+  try { crudos = JSON.parse(txt); } catch { crudos = []; }
+  const propios = crudos.map((e) => ({ ...e, primarios: e.primarios ?? [], secundarios: e.secundarios ?? [], categorias: e.categorias ?? ['Gimnasio'], descanso: e.descanso ?? 90 }));
+  const lista = [...EJERCICIOS_BASE, ...propios].sort((a, b) => collator.compare(a.nombre, b.nombre));
+  cacheEjercicios = { clave: txt, lista };
+  return lista;
 }
 export async function crearEjercicio(e: Omit<Ejercicio, 'id' | 'propio'>): Promise<Ejercicio> {
   const propios = await leer<Ejercicio[]>(K.propios, []);

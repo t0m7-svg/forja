@@ -11,7 +11,7 @@ App para iPhone y Android hecha con **Expo** (React Native + TypeScript). Armas 
 - **RPE y RIR**: al marcar una serie, la app te pregunta qué tan dura fue (RPE 1 a 10) y muestra las repeticiones en reserva (RIR) equivalentes. Se puede desactivar la pregunta.
 - **Historial**: gráfico de progreso por día (volumen, series o minutos, últimos 14 o 30 días; toca una barra para ver el día) y cada entrenamiento con fecha, duración, volumen (kg × reps) y series. Marca 🏆 cuando superas tu récord.
 - **Categorías**: Gimnasio, Casa, Entrenamiento funcional y Halterofilia, para filtrar ejercicios según dónde o cómo entrenas.
-- **Ejercicios**: biblioteca de 84 ejercicios en español (incluye ejercicios para casa, funcionales y de halterofilia: arranque, dos tiempos y sus variantes) con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, un **video de técnica** elegido para cada uno, **descanso sugerido**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
+- **Ejercicios** (ya no es pestaña: está en **Agregar ejercicios** al crear una rutina o entrenar; el botón (i) abre la ficha): biblioteca de ejercicios en español (incluye ejercicios para casa, funcionales y de halterofilia: arranque, dos tiempos y sus variantes) con **músculos principales y secundarios** (y filtro por músculo), **fotos de técnica** (posición inicial y final), pasos de cómo hacerlo, un **video de técnica** elegido para cada uno, **descanso sugerido**, ejercicios propios, y por cada uno: mayor peso, 1RM estimado, más reps, mejor volumen y un gráfico de progreso.
 - Funciona en **celular, tablet y computador** (en pantallas grandes el contenido se centra y las rutinas se ven en 2 columnas). En el computador: `npx expo start` y presiona `w`.
 - Todos los datos se guardan **en el dispositivo** (no hay cuentas todavía), así que el teléfono y el computador no comparten historial.
 
@@ -118,6 +118,11 @@ Código: `src/lib/pliometria.ts`.
 - Supuesto: no hay servidor ni cuentas; si cambias el plan, hay que volver a enviarlo. Código: `src/lib/compartir.ts`,
   `src/components/Compartir.tsx`. Los códigos antiguos `FORJA1:` siguen funcionando.
 
+## Guía de inicio solo la primera vez
+
+- La guía (anamnesis + PAR-Q+) se abre sola una única vez, la primera vez que se usa la app. Tiene **Omitir** arriba.
+  Después se puede ver o editar desde **Perfil**.
+
 ## Modo "Solo hoy"
 
 - Botón turquesa **Solo hoy** en Plan: esconde todo y muestra solo la rutina que toca hoy con un botón grande **Empezar**.
@@ -166,7 +171,7 @@ Arriba del entrenamiento está el botón **kg↔lb · 1RM**:
 
 ## Calentamiento y movilidad articular
 
-- En **Ejercicios** hay dos categorías: **Calentamiento** (trote, desplazamientos, zancadas, sentadillas, saltos suaves…)
+- En **Agregar ejercicios** hay dos categorías: **Calentamiento** (trote, desplazamientos, zancadas, sentadillas, saltos suaves…)
   y **Movilidad articular** (17 ejercicios de cuello a tobillos: círculos de hombros, gato-camello, rotación torácica,
   cadera 90/90, rodilla a la pared…). Se agregan a una rutina o al entrenamiento como cualquier ejercicio.
 - No tienen descanso: al marcar ✓ pasas directo al siguiente. En los ejercicios por tiempo, anota los segundos en REPS.

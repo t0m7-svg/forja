@@ -51,7 +51,16 @@ export default function Guia() {
 
   return (
     <>
-      <Stack.Screen options={{ title: nombre ? `Guía · ${nombre}` : 'Guía de inicio' }} />
+      <Stack.Screen
+        options={{
+          title: nombre ? `Guía · ${nombre}` : 'Guía de inicio',
+          headerRight: paso < PASOS.length - 1 ? () => (
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={10} style={{ paddingHorizontal: 8 }}>
+              <Text style={{ color: C.acentoClaro, fontSize: 16, fontWeight: '700' }}>Omitir</Text>
+            </Pressable>
+          ) : undefined,
+        }}
+      />
       <View style={s.progreso}>
         {PASOS.map((_, i) => <View key={i} style={[s.barra, i <= paso && { backgroundColor: C.turquesa }]} />)}
       </View>

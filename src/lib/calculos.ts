@@ -56,4 +56,10 @@ export function inicioSemana(ahora = new Date()) {
   return d.getTime();
 }
 
-export const nombreDe = (lista: Ejercicio[], id: string) => lista.find((e) => e.id === id)?.nombre ?? 'Ejercicio borrado';
+// Índice id → nombre por lista (se arma una vez por lista, así buscar nombres es instantáneo).
+const indices = new WeakMap<Ejercicio[], Map<string, string>>();
+export function nombreDe(lista: Ejercicio[], id: string) {
+  let m = indices.get(lista);
+  if (!m) { m = new Map(lista.map((e) => [e.id, e.nombre])); indices.set(lista, m); }
+  return m.get(id) ?? 'Ejercicio borrado';
+}
