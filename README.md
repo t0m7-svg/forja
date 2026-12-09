@@ -178,7 +178,7 @@ Arriba del entrenamiento está el botón **kg↔lb · 1RM**:
 - Al marcar ✓ la última serie de un ejercicio corre el descanso **de cambio** ("CAMBIO → siguiente ejercicio").
 - Mientras corre el descanso, toca el reloj para editarlo. Lo que elijas queda guardado para ese ejercicio.
 - El descanso se muestra **a pantalla completa** con números gigantes y un recuadro grande con la siguiente serie o el
-  siguiente ejercicio (y su peso × reps), para verlo de lejos. "Ver rutina" lo achica a una barra abajo; tócala para agrandarlo.
+  siguiente ejercicio (y su peso × reps), para verlo de lejos. El contador cambia de color: turquesa → amarillo (mitad) → naranjo (último 20%) → rojo (últimos 5 s). "Ver rutina" lo achica a una barra abajo; tócala para agrandarlo.
 - Código: `src/components/EditorDescanso.tsx` y `src/components/DescansoPantalla.tsx`.
 
 ## Periodización (pestaña Plan, la de inicio)

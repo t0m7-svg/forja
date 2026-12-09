@@ -114,12 +114,12 @@ export default function PantallaEntrenar() {
       const x = ent.ejercicios[ei];
       const si = x?.series.findIndex((z) => !z.hecha) ?? -1;
       if (!x || si < 0) return undefined;
-      return { etiqueta: `Siguiente serie · ${si + 1} de ${x.series.length}`, titulo: nombreDe(ejercicios, x.ejercicioId), carga: carga(x, si) };
+      return { etiqueta: 'Siguiente serie', titulo: nombreDe(ejercicios, x.ejercicioId), carga: carga(x, si) };
     }
     const x = ent.ejercicios.slice(ei + 1).find((y) => y.series.some((z) => !z.hecha));
     if (!x) return undefined;
     const si = x.series.findIndex((z) => !z.hecha);
-    return { etiqueta: 'Siguiente ejercicio', titulo: nombreDe(ejercicios, x.ejercicioId), carga: carga(x, si), detalle: `Serie ${si + 1} de ${x.series.length}${x.meta ? ` · objetivo ${x.meta}` : ''}` };
+    return { etiqueta: 'Siguiente ejercicio', titulo: nombreDe(ejercicios, x.ejercicioId), carga: carga(x, si) };
   }
 
   // Historial del atleta que se está mostrando (para la columna Anterior).
