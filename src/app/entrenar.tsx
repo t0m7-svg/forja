@@ -105,9 +105,10 @@ export default function PantallaEntrenar() {
           const ult = ultimasSeries(suyo, x.ejercicioId);
           return {
             ejercicioId: x.ejercicioId,
-            series: x.series.map((_, i) => {
+            meta: x.meta,
+            series: x.series.map((s0, i) => {
               const u = ult[i] ?? ult[ult.length - 1];
-              return { kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : '', hecha: false };
+              return { kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : (x.meta ? s0.reps : ''), hecha: false };
             }),
           };
         }),
@@ -371,6 +372,7 @@ export default function PantallaEntrenar() {
                 <View style={s.ejCab}>
                   <Pressable style={{ flex: 1 }} onPress={() => router.push(`/ejercicio/${x.ejercicioId}`)}>
                     <Text style={s.ejNombre}>{nombreDe(ejercicios, x.ejercicioId)}</Text>
+                    {x.meta ? <Text style={s.meta}>Objetivo: {x.meta}</Text> : null}
                   </Pressable>
                   <Pressable onPress={() => moverEjercicio(ei, -1)} hitSlop={6}><Ionicons name="arrow-up" size={18} color={C.suave} /></Pressable>
                   <Pressable onPress={() => moverEjercicio(ei, 1)} hitSlop={6}><Ionicons name="arrow-down" size={18} color={C.suave} /></Pressable>
@@ -521,6 +523,7 @@ const s = StyleSheet.create({
   bloque: { backgroundColor: C.panel, borderRadius: 16, padding: 12, gap: 6, borderWidth: 1, borderColor: C.linea },
   ejCab: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 4 },
   ejNombre: { color: C.acentoClaro, fontSize: 17, fontWeight: '700' },
+  meta: { color: C.turquesa, fontSize: 13, fontWeight: '700', marginTop: 2 },
   filaTit: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   th: { color: C.suave, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 8 },

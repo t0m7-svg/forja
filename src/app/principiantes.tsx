@@ -1,0 +1,113 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Chips } from '@/components/Chips';
+import { Boton } from '@/components/ui';
+import { atletas as atletasDB, guardarRutina, leerEjercicios, planes } from '@/lib/almacen';
+import { DIAS_SEMANA, type Equipo, EQUIPOS, type Lugar, LUGARES, MINUTOS } from '@/lib/anamnesis';
+import { C, centrado } from '@/lib/estilo';
+import { generarRutinas, planInicio } from '@/lib/principiantes';
+import { type Ejercicio, type Objetivo, OBJETIVOS } from '@/lib/tipos';
+
+// Rutinas predeterminadas para principiantes según lugar, equipamiento y objetivo.
+// Llega con los datos de la guía de inicio, pero también se puede abrir sola y elegir todo aquí.
+export default function Principiantes() {
+  const p = useLocalSearchParams<{ lugar?: string; equipo?: string; objetivo?: string; dias?: string; minutos?: string; atleta?: string }>();
+  const [lugar, setLugar] = useState<Lugar>((LUGARES as readonly string[]).includes(p.lugar ?? '') ? (p.lugar as Lugar) : 'Gimnasio');
+  const [equipo, setEquipo] = useState<Equipo[]>(p.equipo ? (p.equipo.split('|').filter((e) => (EQUIPOS as readonly string[]).includes(e)) as Equipo[]) : ['Nada']);
+  const [objetivo, setObjetivo] = useState<Objetivo>(OBJETIVOS.includes(p.objetivo as Objetivo) ? (p.objetivo as Objetivo) : 'Salud general');
+  const [dias, setDias] = useState(Number(p.dias) || 3);
+  const [minutos, setMinutos] = useState(Number(p.minutos) || 45);
+  const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
+  const [nombreAtleta, setNombreAtleta] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    leerEjercicios().then(setEjercicios);
+    if (p.atleta) atletasDB.leer().then((l) => setNombreAtleta(l.find((x) => x.id === p.atleta)?.nombre ?? ''));
+  }, [p.atleta]);
+
+  const rutinas = useMemo(() => generarRutinas({ lugar, equipo, objetivo, dias, minutos }), [lugar, equipo, objetivo, dias, minutos]);
+  const nombre = (id: string) => ejercicios.find((e) => e.id === id)?.nombre ?? id;
+
+  async function guardar() {
+    setGuardando(true);
+    const finales = rutinas.map((r) => (nombreAtleta ? { ...r, nombre: `${r.nombre} · ${nombreAtleta}` } : r));
+    for (const r of finales) await guardarRutina(r);
+    const plan = planInicio(finales, dias, objetivo);
+    await planes.guardar(p.atleta ? { ...plan, nombre: `${plan.nombre} · ${nombreAtleta}`, para: { tipo: 'atleta', id: p.atleta } } : plan);
+    router.replace('/');
+  }
+
+  return (
+    <>
+      <Stack.Screen options={{ title: nombreAtleta ? `Principiante · ${nombreAtleta}` : 'Rutinas para principiantes' }} />
+      <ScrollView contentContainerStyle={[s.cont, centrado]}>
+        <Text style={s.ayuda}>
+          Rutinas de cuerpo completo pensadas para empezar: técnica primero, esfuerzo moderado (RPE 6-7, te quedan 3-4 repeticiones) y subir de a poco.
+          Cambia las opciones y la rutina se ajusta al tiro.
+        </Text>
+
+        <Text style={s.preg}>¿Dónde vas a entrenar?</Text>
+        <Chips opciones={LUGARES} valor={lugar} onCambio={(v) => v && setLugar(v as Lugar)} />
+        {lugar !== 'Gimnasio' && (
+          <>
+            <Text style={s.preg}>¿Qué tienes para entrenar?</Text>
+            <Chips
+              opciones={EQUIPOS}
+              valor={equipo}
+              multiple
+              onCambio={(v) => {
+                const l = (v as Equipo[]) ?? [];
+                // "Nada" excluye al resto y viceversa.
+                const nuevo = l[l.length - 1] === 'Nada' ? ['Nada'] : l.filter((x) => x !== 'Nada');
+                setEquipo((nuevo.length ? nuevo : ['Nada']) as Equipo[]);
+              }}
+            />
+          </>
+        )}
+        <Text style={s.preg}>Objetivo</Text>
+        <Chips opciones={OBJETIVOS} valor={objetivo} onCambio={(v) => v && setObjetivo(v as Objetivo)} />
+        <Text style={s.preg}>Días por semana</Text>
+        <Chips opciones={DIAS_SEMANA} valor={dias} onCambio={(v) => v && setDias(v as number)} etiqueta={(d) => `${d} días`} />
+        <Text style={s.preg}>Minutos por sesión</Text>
+        <Chips opciones={MINUTOS} valor={minutos} onCambio={(v) => v && setMinutos(v as number)} etiqueta={(m) => `${m} min`} />
+
+        <Text style={s.seccion}>Tu propuesta</Text>
+        {rutinas.map((r) => (
+          <View key={r.id} style={s.rutina}>
+            <Text style={s.nombre}>{r.nombre}</Text>
+            {r.ejercicios.map((e, i) => (
+              <View key={e.ejercicioId} style={s.fila}>
+                <Text style={s.num}>{i + 1}</Text>
+                <Text style={s.ej}>{nombre(e.ejercicioId)}</Text>
+                <Text style={s.sr}>{e.series} × {e.reps ?? '—'}</Text>
+              </View>
+            ))}
+            {r.nota ? <Text style={s.nota}>{r.nota}</Text> : null}
+          </View>
+        ))}
+        <Text style={s.ayuda}>
+          Se guardan las rutinas y un plan de 8 semanas (2 bloques de 4: tres semanas subiendo y una de descarga) que empieza el próximo lunes.
+          Podrás editar todo después.
+        </Text>
+        <Boton titulo={guardando ? 'Guardando…' : 'Guardar rutinas y plan de 8 semanas'} icono="checkmark" onPress={guardar} deshabilitado={guardando} />
+      </ScrollView>
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  cont: { padding: 16, gap: 10, paddingBottom: 40 },
+  preg: { color: C.tinta, fontSize: 16, fontWeight: '700', marginTop: 6 },
+  ayuda: { color: C.suave, fontSize: 13, lineHeight: 18 },
+  seccion: { color: C.acentoClaro, fontSize: 18, fontWeight: '800', marginTop: 16 },
+  rutina: { backgroundColor: C.panel, borderRadius: 14, padding: 14, gap: 8, borderWidth: 1, borderColor: C.linea },
+  nombre: { color: C.tinta, fontSize: 16, fontWeight: '800' },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  num: { color: C.turquesa, fontWeight: '800', width: 18 },
+  ej: { flex: 1, minWidth: 0, color: C.tinta, fontSize: 14 },
+  sr: { color: C.turquesa, fontWeight: '700', fontSize: 14 },
+  nota: { color: C.suave, fontSize: 12, lineHeight: 17, marginTop: 4 },
+});

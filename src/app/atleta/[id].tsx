@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GraficoDiario } from '@/components/GraficoDiario';
+import { ResumenAnamnesis } from '@/components/ResumenAnamnesis';
 import { SelectorRutina } from '@/components/Selectores';
 import { Boton, Tarjeta } from '@/components/ui';
 import { atletas as atletasDB, grupos as gruposDB, leerRutinas, leerSesiones } from '@/lib/almacen';
@@ -57,6 +58,7 @@ export default function FichaAtleta() {
           placeholderTextColor={C.suave}
           multiline
         />
+        <ResumenAnamnesis a={atleta.anamnesis} atletaId={atleta.id} />
         <Boton titulo={`Entrenar a ${atleta.nombre}`} icono="play" onPress={() => setElegir(true)} />
 
         {sesiones.length > 0 ? <GraficoDiario sesiones={sesiones} /> : (

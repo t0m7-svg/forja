@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GraficoLinea } from '@/components/GraficoLinea';
+import { ResumenAnamnesis } from '@/components/ResumenAnamnesis';
 import { Boton, Tarjeta } from '@/components/ui';
 import { guardarPerfil, leerEjercicios, leerPerfil, leerSesiones, PERFIL_VACIO } from '@/lib/almacen';
 import { fmtKg, num } from '@/lib/calculos';
@@ -100,6 +101,8 @@ export default function PantallaPerfil() {
         ))}
       </View>
       <Text style={s.nota}>{TEXTO_OBJETIVO[p.objetivo]}</Text>
+
+      <ResumenAnamnesis a={p.anamnesis} />
 
       <Tarjeta estilo={{ gap: 10 }}>
         <Text style={s.h3}>¿Cómo voy?</Text>

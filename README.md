@@ -109,10 +109,39 @@ Código: `src/lib/pliometria.ts`.
 
 ## Compartir rutinas y planes con alumnos (sin servidor)
 
-- En una rutina o en un macrociclo toca **Compartir con alumnos**. Se abre el menú de compartir del celular
-  (WhatsApp, correo, etc.) con un mensaje que trae el plan legible y al final un código `FORJA1:...`.
-- El alumno copia el mensaje COMPLETO y en **Plan → Importar** lo pega. Se crean sus rutinas y el plan en su teléfono.
-- Supuesto: no hay servidor ni cuentas; si cambias el plan, hay que volver a enviarlo. Código: `src/lib/compartir.ts`.
+- En una rutina o en un macrociclo toca **Compartir con alumnos**. Aparece un **código QR** y el botón
+  **Enviar por WhatsApp, correo…**.
+- **En persona:** el alumno abre Forja → Plan → **Importar → Escanear QR** y apunta la cámara (la app pide permiso la primera vez).
+- **A distancia:** le mandas el mensaje; el alumno lo mantiene presionado → **Copiar** y abre Forja. En Android la app
+  detecta sola el mensaje copiado y pregunta si importarlo. En iPhone: Plan → Importar → **Pegar el mensaje copiado**.
+- Los planes muy grandes (más de ~2300 caracteres) no caben en un QR: en ese caso se usa el mensaje.
+- Supuesto: no hay servidor ni cuentas; si cambias el plan, hay que volver a enviarlo. Código: `src/lib/compartir.ts`,
+  `src/components/Compartir.tsx`. Los códigos antiguos `FORJA1:` siguen funcionando.
+
+## Modo "Solo hoy"
+
+- Botón turquesa **Solo hoy** en Plan: esconde todo y muestra solo la rutina que toca hoy con un botón grande **Empezar**.
+- Al activarlo pregunta si quieres que la app abra siempre así. Se cambia con la línea "Al abrir la app: …" bajo el botón.
+- **Ver la app completa** vuelve al menú normal. Código: `src/components/SoloHoy.tsx`.
+
+## Guía de inicio (anamnesis + PAR-Q+) y rutinas para principiantes
+
+- 7 pasos cortos con respuestas de un toque: día a día, pasatiempos, sueño, transporte, nivel de actividad, motivación,
+  objetivo, tiempo disponible, alcohol, tabaco, lesiones/cirugías, diagnósticos cardíacos o respiratorios, las 7 preguntas
+  generales del PAR-Q+ y dónde entrenas (en casa: qué equipamiento tienes).
+- Si responde "Sí" a alguna pregunta de salud, recomienda consultar a un profesional antes de subir la intensidad.
+- Se abre desde el aviso "¿Recién empiezas?" en Plan, desde Perfil, o desde la ficha de un atleta (queda guardada en el atleta).
+- Al final arma **rutinas para principiantes** según lugar, equipamiento y objetivo (A y B de cuerpo completo, y C de
+  resistencia aeróbica si entrena 4-5 días) y un plan de 8 semanas que empieza el próximo lunes.
+  También están en Plan → **Rutinas para principiantes**.
+- Las rutinas ahora guardan **reps** (ej. 8-12, 30 s) y una **nota**; al entrenar se ve "Objetivo: 3 × 8-12".
+- Código: `src/app/guia.tsx`, `src/lib/anamnesis.ts`, `src/app/principiantes.tsx`, `src/lib/principiantes.ts`.
+
+## Resistencia aeróbica
+
+- Categoría **Resistencia aeróbica** en Ejercicios con 13 métodos: continuo (caminata, zona 2, tempo, progresivo),
+  fartlek, cuestas, intervalos extensivos, 4×4 noruego, pirámide, HIIT 30/30, Tabata, sprints (SIT) y circuito sin equipamiento.
+  Cada uno explica cómo hacerlo y la intensidad (zona, RPE). Código: `src/lib/aerobico.ts`.
 
 ## Perfil
 

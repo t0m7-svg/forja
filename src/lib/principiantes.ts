@@ -1,0 +1,113 @@
+import type { Equipo, Lugar } from './anamnesis';
+import { nuevoId } from './almacen';
+import { nuevoMicro } from './periodizacion';
+import type { Macrociclo, Objetivo, Rutina } from './tipos';
+
+// ---------------------------------------------------------------------------
+// Rutinas predeterminadas para principiantes. Se arman por "patrones de movimiento"
+// (rodilla, cadera, empuje, tirón, core) eligiendo el ejercicio que se pueda hacer con
+// el equipamiento disponible. Luego el objetivo define series, repeticiones y extras.
+// Pautas para principiantes (ACSM 2009/2026; NSCA): 2-3 días de cuerpo completo,
+// 1-3 series de 8-15 reps al inicio, RPE 6-7 (te quedan 3-4 reps), progresión semanal.
+// ---------------------------------------------------------------------------
+
+type Opcion = [string, Equipo | 'Gimnasio' | null]; // ejercicio, equipo que necesita (null = nada)
+
+// Orden = preferencia. 'Gimnasio' = solo si entrena en gimnasio.
+const PATRONES: Record<string, Opcion[]> = {
+  rodilla: [['sentadilla-goblet', 'Mancuernas'], ['sentadilla-goblet', 'Kettlebell'], ['prensa', 'Gimnasio'], ['sentadilla', 'Barra y discos'], ['sentadilla-libre', null]],
+  rodillaFuerza: [['sentadilla', 'Barra y discos'], ['sentadilla-goblet', 'Mancuernas'], ['sentadilla-goblet', 'Kettlebell'], ['sentadilla-libre', null]],
+  cadera: [['peso-muerto-rumano', 'Barra y discos'], ['hip-thrust', 'Gimnasio'], ['swing-kettlebell', 'Kettlebell'], ['puente-gluteo', null]],
+  unilateral: [['bulgaras', 'Mancuernas'], ['step-up', 'Mancuernas'], ['zancada-atras', null]],
+  empujeH: [['press-mancuernas', 'Mancuernas'], ['press-banca', 'Barra y discos'], ['flexiones-inclinadas', null]],
+  empujeV: [['press-hombro-mancuernas', 'Mancuernas'], ['press-militar', 'Barra y discos'], ['flexiones', null]],
+  tiron: [['jalon-pecho', 'Gimnasio'], ['remo-mancuerna', 'Mancuernas'], ['remo-trx', 'TRX o anillas'], ['remo-invertido', 'Barra de dominadas'], ['separacion-banda', 'Bandas elásticas'], ['superman', null]],
+  tiron2: [['remo-polea', 'Gimnasio'], ['remo-mancuerna', 'Mancuernas'], ['remo-trx', 'TRX o anillas'], ['remo-invertido', null]],
+  core: [['plancha', null]],
+  core2: [['bicho-muerto', null]],
+  brazos: [['curl-mancuernas', 'Mancuernas'], ['fondos-silla', 'Banco o silla firme'], ['fondos-silla', null]],
+  potencia: [['plio-cmj', null]],
+  potencia2: [['swing-kettlebell', 'Kettlebell'], ['plio-salto-largo', null]],
+};
+
+const elegir = (patron: string, lugar: Lugar, equipo: Equipo[]) => {
+  const tiene = (e: Opcion[1]) => e === null || lugar === 'Gimnasio' || (e !== 'Gimnasio' && equipo.includes(e));
+  return PATRONES[patron].find(([, e]) => tiene(e))?.[0];
+};
+
+type Config = { series: number; reps: string; nota: string; extrasA: string[]; extrasB: string[]; previos: string[]; cardio?: [string, string] };
+const CONFIG: Record<Objetivo, Config> = {
+  'Perder grasa': { series: 3, reps: '12-15', previos: [], extrasA: [], extrasB: [],
+    nota: 'Descansos cortos (45-60 s); puedes hacerlo en circuito. Termina con el trabajo aeróbico. Lo más importante para perder grasa es la alimentación: el entrenamiento ayuda a conservar el músculo.',
+    cardio: ['aer-hiit-30-30', '10 rep'] },
+  'Ganar masa muscular': { series: 3, reps: '8-12', previos: [], extrasA: ['brazos'], extrasB: ['unilateral'],
+    nota: 'Descanso 90-120 s. Cuando completes 12 reps en todas las series con buena técnica, sube el peso. Come suficiente proteína (1,6-2,2 g/kg) y duerme 7-9 h.' },
+  'Aumentar fuerza': { series: 3, reps: '6-8', previos: [], extrasA: [], extrasB: [],
+    nota: 'Descanso 2-3 min en los ejercicios principales. Primero la técnica; sube 2,5-5 kg cuando completes todas las reps a RPE 8 o menos.' },
+  'Rendimiento deportivo': { series: 3, reps: '6-10', previos: ['potencia'], extrasA: [], extrasB: [],
+    nota: 'Haz los saltos al inicio, frescos y con descanso completo (60-90 s). Luego la fuerza. Termina con el trabajo aeróbico por intervalos.',
+    cardio: ['aer-intervalos-ext', '4 rep'] },
+  'Salud general': { series: 2, reps: '10-15', previos: [], extrasA: [], extrasB: [],
+    nota: 'Muévete sin dolor y a RPE 6-7. Suma 150 min de actividad moderada a la semana (la caminata cuenta).',
+    cardio: ['aer-caminata', '20 min'] },
+};
+
+export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Objetivo; dias: number; minutos: number }): Rutina[] {
+  const c = CONFIG[o.objetivo];
+  const corto = o.minutos <= 30;
+  const ej = (patron: string, series = c.series, reps = c.reps) => {
+    const id = elegir(patron, o.lugar, o.equipo);
+    return id ? { ejercicioId: id, series: corto ? Math.max(2, series - 1) : series, reps } : null;
+  };
+  const tiempo = (id: string) => (id === 'plancha' || id === 'superman' ? '20-40 s' : undefined);
+  const limpiar = (l: (ReturnType<typeof ej>)[]) => {
+    const vistos = new Set<string>();
+    return l.filter((x): x is NonNullable<typeof x> => !!x && !vistos.has(x.ejercicioId) && !!vistos.add(x.ejercicioId))
+      .map((x) => ({ ...x, reps: tiempo(x.ejercicioId) ?? x.reps }));
+  };
+  const lugar = o.lugar === 'Gimnasio' ? 'gimnasio' : o.lugar === 'Casa' ? 'casa' : 'aire libre';
+  const pre = c.previos.map((p) => ej(p, 3, '5'));
+  const cardio = c.cardio ? [{ ejercicioId: c.cardio[0], series: 1, reps: c.cardio[1] }] : [];
+  const rodilla = o.objetivo === 'Aumentar fuerza' ? 'rodillaFuerza' : 'rodilla';
+  const nota = `Principiante · ${o.objetivo} · ${lugar}. ${c.nota} Antes de empezar agrega el calentamiento RAMP.`;
+
+  const A: Rutina = { id: nuevoId(), nombre: `Inicio A · cuerpo completo (${lugar})`, nota,
+    ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2)), ej('core', 2)]), ...cardio] };
+  const B: Rutina = { id: nuevoId(), nombre: `Inicio B · cuerpo completo (${lugar})`, nota,
+    ejercicios: [...limpiar([...c.previos.length ? [ej('potencia2', 3, '5')] : [], ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2)), ej('core2', 2)]), ...cardio] };
+  const lista = [A, B];
+  if (o.dias >= 4) {
+    const cardioC = o.lugar === 'Casa' && !o.equipo.includes('Bicicleta o trotadora') ? 'aer-circuito' : 'aer-continuo-z2';
+    lista.push({ id: nuevoId(), nombre: `Inicio C · resistencia aeróbica (${lugar})`, nota: 'Día de resistencia aeróbica suave (zona 2): debes poder conversar.',
+      ejercicios: [{ ejercicioId: cardioC, series: 1, reps: cardioC === 'aer-circuito' ? '3 rondas' : `${Math.min(45, Math.max(20, o.minutos - 10))} min` }, { ejercicioId: 'plancha-lateral', series: 2, reps: '20-30 s' }] });
+  }
+  return lista;
+}
+
+/** Días de la semana (0 = lunes) para cada cantidad de días. */
+const REPARTO: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] };
+
+/** Macrociclo de inicio de 8 semanas: 2 mesociclos de acumulación con descarga, volumen e RPE que suben de a poco. */
+export function planInicio(rutinas: Rutina[], dias: number, objetivo: Objetivo): Macrociclo {
+  const [A, B, C] = rutinas;
+  const orden = [A, B, ...(C ? [C] : [])];
+  const reparto = REPARTO[dias] ?? REPARTO[3];
+  const semana = (i: number) => {
+    const d: (string | null)[] = [null, null, null, null, null, null, null];
+    // Con 3 días se alterna A-B-A / B-A-B; con 4-5 días entra C.
+    reparto.forEach((dia, k) => { d[dia] = orden[(k + (C ? 0 : i)) % orden.length].id; });
+    return d;
+  };
+  const lunes = new Date(); lunes.setHours(0, 0, 0, 0); lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7) + 7);
+  const m = (nombre: string, objetivoM: string, sem: [Parameters<typeof nuevoMicro>[0], number, number][], desde: number) => ({
+    id: nuevoId(), nombre, tipo: 'Acumulación' as const, objetivo: objetivoM,
+    microciclos: sem.map(([t, v, r], i) => nuevoMicro(t, v, r, semana(desde + i))),
+  });
+  return {
+    id: nuevoId(), nombre: 'Inicio · 8 semanas', objetivo: `${objetivo}: crear el hábito y aprender la técnica`, inicio: lunes.getTime(),
+    mesociclos: [
+      m('Adaptación', 'Aprender los ejercicios, RPE 6-7', [['Introductorio', 70, 6], ['Carga', 80, 6.5], ['Carga', 90, 7], ['Descarga', 60, 6]], 0),
+      m('Progresión', 'Subir cargas de a poco, RPE 7-8', [['Carga', 90, 7], ['Carga', 100, 7.5], ['Choque', 105, 8], ['Descarga', 60, 6]], 4),
+    ],
+  };
+}

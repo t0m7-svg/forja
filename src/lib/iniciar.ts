@@ -16,8 +16,11 @@ function ejerciciosPara(rutina: Rutina | undefined, historial: Sesion[]): Ejerci
       series: Array.from({ length: Math.max(1, e.series) }, (_, i) => {
         const u = ultimas[i] ?? ultimas[ultimas.length - 1];
         // Se propone el peso y reps de la última vez de ESE atleta; se pueden cambiar.
-        return { kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : '', hecha: false };
+        // Sin historial, si la rutina pide reps (ej. "8-12") se propone el número más bajo del rango.
+        const repsRutina = e.reps && /^\d+(-\d+)?$/.test(e.reps.trim()) ? e.reps.trim().split('-')[0] : '';
+        return { kg: u ? String(u.kg).replace('.', ',') : '', reps: u ? String(u.reps) : repsRutina, hecha: false };
       }),
+      ...(e.reps ? { meta: `${e.series} × ${e.reps}` } : {}),
     };
   });
 }

@@ -31,6 +31,8 @@ export default function Layout() {
         <Stack.Screen name="atleta/[id]" options={{ title: 'Atleta' }} />
         <Stack.Screen name="grupo/[id]" options={{ title: 'Grupo', presentation: 'modal' }} />
         <Stack.Screen name="plan/[id]" options={{ title: 'Macrociclo' }} />
+        <Stack.Screen name="guia" options={{ title: 'Guía de inicio' }} />
+        <Stack.Screen name="principiantes" options={{ title: 'Rutinas para principiantes' }} />
       </Stack>
     </>
   );

@@ -1,5 +1,6 @@
 import { EJERCICIOS_CALENTAMIENTO } from './calentamiento';
 import { EJERCICIOS_PLIOMETRIA } from './pliometria';
+import { EJERCICIOS_AEROBICOS } from './aerobico';
 import type { Ejercicio } from './tipos';
 
 // Biblioteca inicial de ejercicios.
@@ -149,10 +150,10 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
     tecnica: ['Parte de rodillas con la rueda bajo los hombros.', 'Avanza solo hasta donde no se hunda la espalda baja.', 'Glúteos apretados y pelvis metida.', 'Vuelve tirando con el abdomen.'] },
 
   // ---------- Cardio ----------
-  { id: 'cinta', video: '5TxbzHE9p-c', categorias: ['Gimnasio'], descanso: 0, nombre: 'Trotadora (minutos en reps)', grupo: 'Cardio', equipo: 'Máquina',
+  { id: 'cinta', video: '5TxbzHE9p-c', categorias: ['Gimnasio', 'Resistencia'], descanso: 0, nombre: 'Trotadora (minutos en reps)', grupo: 'Cardio', equipo: 'Máquina',
     primarios: ['Cuádriceps', 'Gemelos'], secundarios: ['Isquiotibiales', 'Glúteo mayor'],
     tecnica: ['Anota los minutos en la columna de reps y los km/h en la de kg si quieres.', 'Usa el RPE para la intensidad: 3-4 suave, 5-6 moderado, 7-8 intenso.', 'Postura erguida, pasos cortos.'] },
-  { id: 'bicicleta', video: 'uIhuvUCRF9I', categorias: ['Gimnasio'], descanso: 0, nombre: 'Bicicleta (minutos en reps)', grupo: 'Cardio', equipo: 'Máquina',
+  { id: 'bicicleta', video: 'uIhuvUCRF9I', categorias: ['Gimnasio', 'Resistencia'], descanso: 0, nombre: 'Bicicleta (minutos en reps)', grupo: 'Cardio', equipo: 'Máquina',
     primarios: ['Cuádriceps'], secundarios: ['Glúteo mayor', 'Isquiotibiales', 'Gemelos'],
     tecnica: ['Ajusta el asiento: rodilla casi estirada abajo.', 'Anota los minutos en la columna de reps.', 'Usa el RPE para la intensidad: 3-4 suave, 5-6 moderado, 7-8 intenso.'] },
   // ---------- Casa (peso corporal, banda elástica o una silla) ----------
@@ -206,7 +207,7 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   { id: 'sentadilla-salto', video: 'yZlj7zixtjI', categorias: ['Funcional', 'Casa'], descanso: 60, nombre: 'Sentadilla con salto', grupo: 'Piernas', equipo: 'Peso corporal',
     primarios: ['Cuádriceps', 'Glúteo mayor'], secundarios: ['Gemelos', 'Isquiotibiales'],
     tecnica: ['Baja a media sentadilla y salta explosivo.', 'Usa los brazos para impulsarte.', 'Aterriza suave, doblando rodillas y cadera.', 'Pocas reps de calidad (potencia, no cansancio).'] },
-  { id: 'saltar-cuerda', video: 'AnQwqHgZdoQ', categorias: ['Funcional', 'Casa'], descanso: 45, nombre: 'Saltar la cuerda (segundos en reps)', grupo: 'Cardio', equipo: 'Cuerda',
+  { id: 'saltar-cuerda', video: 'AnQwqHgZdoQ', categorias: ['Funcional', 'Casa', 'Resistencia'], descanso: 45, nombre: 'Saltar la cuerda (segundos en reps)', grupo: 'Cardio', equipo: 'Cuerda',
     primarios: ['Gemelos'], secundarios: ['Cuádriceps', 'Deltoide anterior'],
     tecnica: ['Codos pegados al cuerpo; gira la cuerda con las muñecas.', 'Saltos bajos en la punta de los pies.', 'Mirada al frente.', 'Anota los segundos en la columna de reps.'] },
   { id: 'swing-kettlebell', video: 'UN05wYO_duQ', categorias: ['Funcional', 'Gimnasio'], descanso: 60, nombre: 'Swing con kettlebell', grupo: 'Cuerpo completo', equipo: 'Kettlebell',
@@ -284,6 +285,8 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   ...EJERCICIOS_CALENTAMIENTO,
   // ---------- Pliometría (ver pliometria.ts) ----------
   ...EJERCICIOS_PLIOMETRIA,
+  // ---------- Resistencia aeróbica por métodos (ver aerobico.ts) ----------
+  ...EJERCICIOS_AEROBICOS,
 ];
 
 // Rutinas de ejemplo que se pueden crear con un toque si no tienes ninguna.

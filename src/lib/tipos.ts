@@ -1,3 +1,5 @@
+import type { Anamnesis } from './anamnesis';
+
 // Tipos de datos de la app. Todo se guarda en el teléfono como JSON.
 
 export type Grupo =
@@ -7,14 +9,15 @@ export type Grupo =
 export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Calentamiento', 'Otro'];
 
 // Dónde o cómo se entrena. Un ejercicio puede estar en varias categorías.
-export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Pliometría';
-export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' }[] = [
+export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Pliometría' | 'Resistencia';
+export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' | 'heart' }[] = [
   { id: 'Calentamiento', nombre: 'Calentamiento', icono: 'flame' },
   { id: 'Gimnasio', nombre: 'Gimnasio', icono: 'barbell' },
   { id: 'Casa', nombre: 'Casa', icono: 'home' },
   { id: 'Funcional', nombre: 'Entrenamiento funcional', icono: 'flash' },
   { id: 'Halterofilia', nombre: 'Halterofilia', icono: 'trophy' },
   { id: 'Pliometría', nombre: 'Pliometría', icono: 'rocket' },
+  { id: 'Resistencia', nombre: 'Resistencia aeróbica', icono: 'heart' },
 ];
 
 export type Musculo =
@@ -55,14 +58,16 @@ export const FASES_RAMP: FaseRamp[] = ['Raise', 'Activación', 'Movilización', 
 export type Rutina = {
   id: string;
   nombre: string;
-  ejercicios: { ejercicioId: string; series: number }[];
+  // reps = indicación opcional (ej. "8-12", "30 s", "20 min").
+  ejercicios: { ejercicioId: string; series: number; reps?: string }[];
+  nota?: string; // indicaciones generales de la rutina
 };
 
 // Serie mientras entrenas (textos, porque vienen de los campos de texto).
 // rpe: esfuerzo percibido 1 a 10 (vacío = sin anotar). Las RIR se calculan desde el RPE.
 export type SerieEnCurso = { kg: string; reps: string; hecha: boolean; rpe?: number };
 
-export type EjercicioEnCurso = { ejercicioId: string; series: SerieEnCurso[] };
+export type EjercicioEnCurso = { ejercicioId: string; series: SerieEnCurso[]; meta?: string }; // meta = lo que pide la rutina, ej. "3 × 8-12"
 
 export type EntrenamientoEnCurso = {
   nombre: string;
@@ -89,7 +94,7 @@ export type Sesion = {
 };
 
 // ---------- Atletas y grupos (modo entrenador) ----------
-export type Atleta = { id: string; nombre: string; notas?: string };
+export type Atleta = { id: string; nombre: string; notas?: string; anamnesis?: Anamnesis };
 export type GrupoAtletas = { id: string; nombre: string; atletaIds: string[] };
 
 // ---------- Periodización ----------
@@ -127,4 +132,5 @@ export type Perfil = {
   objetivo: Objetivo;
   pesoMeta?: number;
   registros: RegistroCorporal[]; // peso (kg), cintura (cm) y % de grasa en el tiempo
+  anamnesis?: Anamnesis; // respuestas de la guía de inicio
 };

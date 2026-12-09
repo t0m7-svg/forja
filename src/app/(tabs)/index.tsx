@@ -1,22 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Clipboard from 'expo-clipboard';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { ImportarModal } from '@/components/Compartir';
+import { SoloHoy } from '@/components/SoloHoy';
 import { Boton, Tarjeta } from '@/components/ui';
 import {
-  atletas as atletasDB, grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
+  leerPerfil, atletas as atletasDB, grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
   planes as planesDB,
 } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
-import { importar as importarCodigo } from '@/lib/compartir';
-import { avisar } from '@/lib/confirmar';
+import { importar as importarCodigo, tieneCodigo } from '@/lib/compartir';
+import { avisar, confirmar } from '@/lib/confirmar';
 import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
 import { C, centrado } from '@/lib/estilo';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
 import { colorMeso, desdePlantilla, hoyToca, personasDe, PLANTILLAS, semanaActual, semanas } from '@/lib/periodizacion';
 import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
+
+const K_SOLO_HOY = 'forja.solo-hoy.v1';
 
 // Pantalla de inicio: la planificación (macro, meso y microciclos), lo que toca hoy y las rutinas (sesiones).
 export default function Plan() {
@@ -30,7 +36,11 @@ export default function Plan() {
   const [nuevo, setNuevo] = useState(false);
   const [ayuda, setAyuda] = useState(false);
   const [importar, setImportar] = useState(false);
-  const [codigo, setCodigo] = useState('');
+  const [soloHoy, setSoloHoy] = useState(false);
+  const [siempreHoy, setSiempreHoy] = useState(false);
+  const [conGuia, setConGuia] = useState(true);
+  // Mensaje de Forja copiado en el portapapeles (solo Android; en iPhone pedir el portapapeles muestra un aviso cada vez).
+  const [copiado, setCopiado] = useState<string | null>(null);
   const ancho = useWindowDimensions().width >= 700;
 
   const cargar = useCallback(async () => {
@@ -44,8 +54,22 @@ export default function Plan() {
     setAtletas(a);
     setGrupos(g);
     setEnCurso(c);
+    leerPerfil().then((x) => setConGuia(!!x.anamnesis));
   }, []);
-  useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
+  useFocusEffect(useCallback(() => {
+    cargar();
+    if (Platform.OS !== 'android') return;
+    (async () => {
+      const t = await Clipboard.getStringAsync().catch(() => '');
+      const visto = await AsyncStorage.getItem('forja.ultimo-codigo.v1');
+      setCopiado(tieneCodigo(t) && t !== visto ? t : null);
+    })();
+  }, [cargar]));
+
+  async function olvidarCopiado() {
+    if (copiado) await AsyncStorage.setItem('forja.ultimo-codigo.v1', copiado);
+    setCopiado(null);
+  }
 
   async function crearPlan(plantilla: string) {
     setNuevo(false);
@@ -68,12 +92,61 @@ export default function Plan() {
     .map((p) => {
       const h = hoyToca(p);
       const r = h && rutinas.find((x) => x.id === h.rutinaId);
-      return h && r ? { p, h, r } : null;
+      return h && r ? { p, h, r, personas: personasDe(p, grupos) } : null;
     })
     .filter((x) => x != null);
 
+  // ---------- Modo "Solo hoy" ----------
+  const navegacion = useNavigation();
+  useEffect(() => {
+    AsyncStorage.getItem(K_SOLO_HOY).then((v) => { setSiempreHoy(v === '1'); if (v === '1') setSoloHoy(true); });
+  }, []);
+  useEffect(() => {
+    // En modo "Solo hoy" se esconden las pestañas y el título: solo queda lo de hoy.
+    navegacion.setOptions({ tabBarStyle: soloHoy ? { display: 'none' } : { backgroundColor: '#000000', borderTopColor: C.linea }, headerShown: !soloHoy });
+  }, [soloHoy, navegacion]);
+
+  async function activarSoloHoy() {
+    setSoloHoy(true);
+    const siempre = await confirmar('¿Abrir siempre así?', 'Cada vez que abras Forja verás directo la rutina de hoy. Puedes cambiarlo cuando quieras desde Plan.', 'Sí, siempre');
+    await AsyncStorage.setItem(K_SOLO_HOY, siempre ? '1' : '0');
+    setSiempreHoy(siempre);
+  }
+  async function cambiarSiempre() {
+    const nuevo = !siempreHoy;
+    await AsyncStorage.setItem(K_SOLO_HOY, nuevo ? '1' : '0');
+    setSiempreHoy(nuevo);
+  }
+
+  if (soloHoy) {
+    return <SoloHoy hoy={hoy} rutinas={rutinas} ejercicios={ejercicios} enCurso={enCurso} onSalir={() => setSoloHoy(false)} />;
+  }
+
   return (
     <ScrollView contentContainerStyle={[s.cont, centrado]}>
+      {copiado && (
+        <View style={s.copiado}>
+          <Ionicons name="download" size={22} color={C.turquesa} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.enCursoTit}>Copiaste una rutina o plan de Forja</Text>
+            <Text style={s.sub}>¿Quieres agregarlo a tu app?</Text>
+          </View>
+          <Pressable onPress={olvidarCopiado} hitSlop={8}><Text style={s.ignorar}>No</Text></Pressable>
+          <Pressable
+            style={s.si}
+            onPress={async () => {
+              try {
+                const msj = await importarCodigo(copiado);
+                await olvidarCopiado();
+                await cargar();
+                avisar('Listo', msj);
+              } catch (e) { avisar('No se pudo importar', (e as Error).message); }
+            }}>
+            <Text style={s.siTxt}>Importar</Text>
+          </Pressable>
+        </View>
+      )}
+
       {enCurso && (
         <Pressable onPress={() => router.push('/entrenar')} style={s.enCurso}>
           <Ionicons name="flame" size={22} color={C.acentoClaro} />
@@ -85,9 +158,31 @@ export default function Plan() {
         </Pressable>
       )}
 
+      <Pressable onPress={activarSoloHoy} style={s.soloHoy}>
+        <Ionicons name="flash" size={20} color="#03201d" />
+        <Text style={s.soloHoyTxt}>Solo hoy</Text>
+        <Text style={s.soloHoySub}>Ver solo la rutina de hoy y registrar rápido</Text>
+      </Pressable>
+      <Pressable onPress={cambiarSiempre} hitSlop={6}>
+        <Text style={s.siempre}>
+          Al abrir la app: <Text style={{ color: C.acentoClaro, fontWeight: '700' }}>{siempreHoy ? 'modo Solo hoy' : 'Plan completo'}</Text> (toca para cambiar)
+        </Text>
+      </Pressable>
+
+      {!conGuia && sesiones.length === 0 && (
+        <Pressable onPress={() => router.push('/guia')} style={s.guia}>
+          <Ionicons name="sparkles" size={22} color={C.turquesa} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.enCursoTit}>¿Recién empiezas?</Text>
+            <Text style={s.sub}>Guía de inicio (3 min): unas preguntas y te armamos rutinas y un plan de 8 semanas.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={C.acentoClaro} />
+        </Pressable>
+      )}
+
       {/* Lo que toca hoy según los macrociclos */}
-      {hoy.map(({ p, h, r }) => (
-        <Pressable key={p.id} onPress={() => iniciarEntrenamiento(r, personasDe(p, grupos))} style={s.hoy}>
+      {hoy.map(({ p, h, r, personas }) => (
+        <Pressable key={p.id} onPress={() => iniciarEntrenamiento(r, personas)} style={s.hoy}>
           <Ionicons name="calendar" size={22} color={C.turquesa} />
           <View style={{ flex: 1 }}>
             <Text style={s.hoyEtq}>HOY TOCA · {p.nombre.toUpperCase()}</Text>
@@ -155,6 +250,7 @@ export default function Plan() {
         </Pressable>
       </View>
       <Text style={s.sub}>Las rutinas son las sesiones que asignas a cada día de un microciclo. También puedes empezarlas cuando quieras.</Text>
+      <Boton titulo="Rutinas para principiantes (casa, gimnasio, aire libre)" icono="school-outline" variante="secundario" onPress={() => router.push('/principiantes')} />
 
       {rutinas.length === 0 && (
         <Tarjeta estilo={{ gap: 12 }}>
@@ -194,38 +290,7 @@ export default function Plan() {
         />
       )}
 
-      <Modal visible={importar} transparent animationType="fade" onRequestClose={() => setImportar(false)}>
-        <Pressable style={s.fondo} onPress={() => setImportar(false)}>
-          <Pressable style={s.modal} onPress={() => {}}>
-            <Text style={s.h3}>Importar rutina o plan</Text>
-            <Text style={s.sub}>Pega aquí el mensaje completo que te envió tu entrenador (incluida la última línea que empieza con FORJA1:).</Text>
-            <TextInput
-              style={s.codigo}
-              value={codigo}
-              onChangeText={setCodigo}
-              placeholder="Pega el mensaje aquí"
-              placeholderTextColor={C.suave}
-              multiline
-            />
-            <Boton
-              titulo="Importar"
-              icono="download-outline"
-              deshabilitado={!codigo.trim()}
-              onPress={async () => {
-                try {
-                  const msj = await importarCodigo(codigo);
-                  setImportar(false);
-                  setCodigo('');
-                  await cargar();
-                  avisar('Listo', msj);
-                } catch (e) {
-                  avisar('No se pudo importar', (e as Error).message);
-                }
-              }}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <ImportarModal visible={importar} onCerrar={() => setImportar(false)} onListo={async (msj) => { await cargar(); avisar('Listo', msj); }} />
 
       <Modal visible={nuevo} transparent animationType="fade" onRequestClose={() => setNuevo(false)}>
         <Pressable style={s.fondo} onPress={() => setNuevo(false)}>
@@ -257,6 +322,7 @@ function Fila({ icono, t, d }: { icono: 'planet-outline' | 'albums-outline' | 'c
 const s = StyleSheet.create({
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
   enCurso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.acentoSuave, borderWidth: 1, borderColor: C.acento },
+  guia: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   enCursoTit: { color: C.tinta, fontWeight: '700', fontSize: 15 },
   hoy: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   hoyEtq: { color: C.turquesa, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
@@ -280,6 +346,14 @@ const s = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
   modal: { backgroundColor: C.panel, borderRadius: 18, padding: 18, gap: 10, borderWidth: 1, borderColor: C.linea, width: '100%', maxWidth: 480, alignSelf: 'center' },
   op: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4, borderWidth: 1, borderColor: C.linea },
+  soloHoy: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: 14, borderRadius: 16, backgroundColor: C.turquesa },
+  soloHoyTxt: { color: '#03201d', fontSize: 17, fontWeight: '800' },
+  soloHoySub: { color: '#03201d', fontSize: 13, opacity: 0.8, flex: 1, minWidth: 160 },
+  siempre: { color: C.suave, fontSize: 12, textAlign: 'center', marginTop: -4 },
+  copiado: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
+  ignorar: { color: C.suave, fontWeight: '700', paddingHorizontal: 6 },
+  si: { backgroundColor: C.turquesa, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  siTxt: { color: '#03201d', fontWeight: '800' },
   codigo: { backgroundColor: C.panel2, color: C.tinta, borderRadius: 12, padding: 12, minHeight: 140, maxHeight: 260, textAlignVertical: 'top', fontSize: 13, borderWidth: 1, borderColor: C.linea },
   opTit: { color: C.acentoClaro, fontSize: 16, fontWeight: '700' },
 });

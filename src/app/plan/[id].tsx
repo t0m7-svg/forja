@@ -7,7 +7,8 @@ import { GraficoLinea } from '@/components/GraficoLinea';
 import { SelectorRutina } from '@/components/Selectores';
 import { Boton, Tarjeta } from '@/components/ui';
 import { atletas as atletasDB, grupos as gruposDB, leerRutinas, leerSesiones, planes as planesDB } from '@/lib/almacen';
-import { compartirPlan } from '@/lib/compartir';
+import { CompartirModal } from '@/components/Compartir';
+import { type Compartible, prepararPlan } from '@/lib/compartir';
 import { confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
@@ -27,6 +28,7 @@ export default function EditarPlan() {
   const [grupos, setGrupos] = useState<GrupoAtletas[]>([]);
   const [sesiones, setSesiones] = useState<Sesion[]>([]);
   const [abierto, setAbierto] = useState<string | null>(null); // microciclo expandido
+  const [compartir, setCompartir] = useState<Compartible | null>(null);
   const [dia, setDia] = useState<{ microId: string; d: number } | null>(null); // día a elegir rutina
 
   useEffect(() => {
@@ -292,8 +294,8 @@ export default function EditarPlan() {
             <Boton titulo={`Hoy toca: ${r.nombre}`} icono="play" onPress={() => iniciarEntrenamiento(r, personas)} />
           ) : null;
         })()}
-        <Boton titulo="Compartir con alumnos" icono="share-social-outline" variante="secundario" onPress={() => compartirPlan(plan, rutinas)} />
-        <Text style={s.sub}>Se envía un mensaje (WhatsApp, correo…) con el plan completo y un código. El alumno lo copia y lo pega en Plan → Importar.</Text>
+        <Boton titulo="Compartir con alumnos" icono="share-social-outline" variante="secundario" onPress={async () => setCompartir(await prepararPlan(plan, rutinas))} />
+        <Text style={s.sub}>Muestra un QR para escanear en persona, o lo envía por WhatsApp/correo: el alumno copia el mensaje y abre Forja.</Text>
         <Boton titulo="Borrar macrociclo" variante="peligro" onPress={borrarPlan} />
       </ScrollView>
 
@@ -309,6 +311,7 @@ export default function EditarPlan() {
           cambiarMicro(microId, (x) => ({ ...x, dias: x.dias.map((v, i) => (i === d ? r?.id ?? null : v)) }));
         }}
       />
+      <CompartirModal datos={compartir} onCerrar={() => setCompartir(null)} />
     </>
   );
 }

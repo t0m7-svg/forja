@@ -7,7 +7,8 @@ import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { Boton } from '@/components/ui';
 import { borrarRutina, guardarRutina, leerEjercicios, leerRutinas, nuevoId } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
-import { compartirRutina } from '@/lib/compartir';
+import { CompartirModal } from '@/components/Compartir';
+import { type Compartible, prepararRutina } from '@/lib/compartir';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import type { Ejercicio, Rutina } from '@/lib/tipos';
@@ -19,6 +20,7 @@ export default function EditarRutina() {
   const [rutina, setRutina] = useState<Rutina>({ id: nuevoId(), nombre: '', ejercicios: [] });
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [selector, setSelector] = useState(false);
+  const [compartir, setCompartir] = useState<Compartible | null>(null);
 
   useEffect(() => {
     leerEjercicios().then(setEjercicios);
@@ -68,13 +70,31 @@ export default function EditarRutina() {
           autoFocus={esNueva}
         />
 
+        <TextInput
+          style={s.notaInput}
+          value={rutina.nota ?? ''}
+          onChangeText={(t) => setRutina((r) => ({ ...r, nota: t || undefined }))}
+          placeholder="Nota (descansos, indicaciones…) opcional"
+          placeholderTextColor={C.suave}
+          multiline
+        />
+
         {rutina.ejercicios.map((e, i) => (
           <View key={`${e.ejercicioId}-${i}`} style={s.fila}>
             <View style={{ gap: 6 }}>
               <Pressable onPress={() => mover(i, -1)} hitSlop={6}><Ionicons name="chevron-up" size={18} color={C.suave} /></Pressable>
               <Pressable onPress={() => mover(i, 1)} hitSlop={6}><Ionicons name="chevron-down" size={18} color={C.suave} /></Pressable>
             </View>
-            <Text style={s.ejNom}>{nombreDe(ejercicios, e.ejercicioId)}</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text style={s.ejNom}>{nombreDe(ejercicios, e.ejercicioId)}</Text>
+              <TextInput
+                style={s.reps}
+                value={e.reps ?? ''}
+                onChangeText={(t) => setRutina((r) => ({ ...r, ejercicios: r.ejercicios.map((x, j) => (j !== i ? x : { ...x, reps: t || undefined })) }))}
+                placeholder="Reps o tiempo (ej. 8-12, 30 s)"
+                placeholderTextColor={C.suave}
+              />
+            </View>
             <View style={s.contador}>
               <Pressable onPress={() => cambiarSeries(i, -1)} style={s.cBtn}><Text style={s.cBtnTxt}>−</Text></Pressable>
               <Text style={s.cNum}>{e.series} {e.series === 1 ? 'serie' : 'series'}</Text>
@@ -91,7 +111,7 @@ export default function EditarRutina() {
         <Boton titulo="Agregar ejercicios" icono="add" variante="secundario" onPress={() => setSelector(true)} />
         <Boton titulo="Guardar rutina" onPress={guardar} />
         {!esNueva && rutina.ejercicios.length > 0 && (
-          <Boton titulo="Compartir con alumnos" icono="share-social-outline" variante="secundario" onPress={() => compartirRutina(rutina)} />
+          <Boton titulo="Compartir con alumnos" icono="share-social-outline" variante="secundario" onPress={async () => setCompartir(await prepararRutina(rutina))} />
         )}
         {!esNueva && <Boton titulo="Borrar rutina" variante="peligro" onPress={borrar} />}
       </ScrollView>
@@ -104,6 +124,7 @@ export default function EditarRutina() {
           setRutina((r) => ({ ...r, ejercicios: [...r.ejercicios, ...ids.map((x) => ({ ejercicioId: x, series: 3 }))] }));
         }}
       />
+      <CompartirModal datos={compartir} onCerrar={() => setCompartir(null)} />
     </>
   );
 }
@@ -112,7 +133,9 @@ const s = StyleSheet.create({
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
   nombre: { color: C.tinta, fontSize: 22, fontWeight: '800', borderBottomWidth: 1, borderBottomColor: C.linea, paddingVertical: 10 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.panel, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: C.linea },
-  ejNom: { flex: 1, color: C.tinta, fontSize: 15, fontWeight: '600' },
+  ejNom: { color: C.tinta, fontSize: 15, fontWeight: '600' },
+  reps: { color: C.turquesa, fontSize: 13, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: C.panel2, minWidth: 0 },
+  notaInput: { color: C.tinta, fontSize: 14, lineHeight: 19, padding: 10, borderRadius: 10, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea, minHeight: 44 },
   contador: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cBtn: { width: 30, height: 30, borderRadius: 8, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
   cBtnTxt: { color: C.tinta, fontSize: 18, fontWeight: '700' },
