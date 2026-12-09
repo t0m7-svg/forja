@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { Boton, Tarjeta } from '@/components/ui';
 import {
@@ -9,6 +9,7 @@ import {
   planes as planesDB,
 } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
+import { importar as importarCodigo } from '@/lib/compartir';
 import { avisar } from '@/lib/confirmar';
 import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
@@ -28,6 +29,8 @@ export default function Plan() {
   const [enCurso, setEnCurso] = useState<EntrenamientoEnCurso | null>(null);
   const [nuevo, setNuevo] = useState(false);
   const [ayuda, setAyuda] = useState(false);
+  const [importar, setImportar] = useState(false);
+  const [codigo, setCodigo] = useState('');
   const ancho = useWindowDimensions().width >= 700;
 
   const cargar = useCallback(async () => {
@@ -109,7 +112,10 @@ export default function Plan() {
           <Fila icono="calendar-outline" t="Microciclo" d="Una semana: tipo, volumen, RPE objetivo y qué rutina (sesión) toca cada día." />
         </Tarjeta>
       )}
-      <Boton titulo="Crear macrociclo" icono="add" onPress={() => setNuevo(true)} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Boton titulo="Crear macrociclo" icono="add" onPress={() => setNuevo(true)} estilo={{ flex: 1 }} />
+        <Boton titulo="Importar" icono="download-outline" variante="secundario" onPress={() => setImportar(true)} />
+      </View>
 
       {planes.map((m) => {
         const sem = semanas(m);
@@ -188,6 +194,39 @@ export default function Plan() {
         />
       )}
 
+      <Modal visible={importar} transparent animationType="fade" onRequestClose={() => setImportar(false)}>
+        <Pressable style={s.fondo} onPress={() => setImportar(false)}>
+          <Pressable style={s.modal} onPress={() => {}}>
+            <Text style={s.h3}>Importar rutina o plan</Text>
+            <Text style={s.sub}>Pega aquí el mensaje completo que te envió tu entrenador (incluida la última línea que empieza con FORJA1:).</Text>
+            <TextInput
+              style={s.codigo}
+              value={codigo}
+              onChangeText={setCodigo}
+              placeholder="Pega el mensaje aquí"
+              placeholderTextColor={C.suave}
+              multiline
+            />
+            <Boton
+              titulo="Importar"
+              icono="download-outline"
+              deshabilitado={!codigo.trim()}
+              onPress={async () => {
+                try {
+                  const msj = await importarCodigo(codigo);
+                  setImportar(false);
+                  setCodigo('');
+                  await cargar();
+                  avisar('Listo', msj);
+                } catch (e) {
+                  avisar('No se pudo importar', (e as Error).message);
+                }
+              }}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <Modal visible={nuevo} transparent animationType="fade" onRequestClose={() => setNuevo(false)}>
         <Pressable style={s.fondo} onPress={() => setNuevo(false)}>
           <Pressable style={s.modal} onPress={() => {}}>
@@ -241,5 +280,6 @@ const s = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
   modal: { backgroundColor: C.panel, borderRadius: 18, padding: 18, gap: 10, borderWidth: 1, borderColor: C.linea, width: '100%', maxWidth: 480, alignSelf: 'center' },
   op: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4, borderWidth: 1, borderColor: C.linea },
+  codigo: { backgroundColor: C.panel2, color: C.tinta, borderRadius: 12, padding: 12, minHeight: 140, maxHeight: 260, textAlignVertical: 'top', fontSize: 13, borderWidth: 1, borderColor: C.linea },
   opTit: { color: C.acentoClaro, fontSize: 16, fontWeight: '700' },
 });

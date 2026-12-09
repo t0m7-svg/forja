@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Herramientas } from '@/components/Herramientas';
 import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { SelectorRPE } from '@/components/SelectorRPE';
 import { Boton } from '@/components/ui';
@@ -37,6 +38,7 @@ export default function PantallaEntrenar() {
   const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [elegirAtleta, setElegirAtleta] = useState(false);
   const [elegirCal, setElegirCal] = useState(false);
+  const [herramientas, setHerramientas] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -309,6 +311,10 @@ export default function PantallaEntrenar() {
           <Ionicons name="chevron-down" size={26} color={C.suave} />
         </Pressable>
         <Text style={s.reloj}>{fmtReloj((ahora - ent.inicio) / 1000)}</Text>
+        <Pressable onPress={() => setHerramientas(true)} hitSlop={8} style={s.herr}>
+          <Ionicons name="calculator" size={18} color={C.turquesa} />
+          <Text style={s.herrTxt}>kg↔lb · 1RM</Text>
+        </Pressable>
         <Boton titulo="Terminar" onPress={terminar} estilo={{ paddingVertical: 8 }} />
       </View>
 
@@ -499,6 +505,7 @@ export default function PantallaEntrenar() {
           </View>
         </Pressable>
       </Modal>
+      <Herramientas visible={herramientas} onCerrar={() => setHerramientas(false)} />
       <SelectorEjercicios visible={selector} onCerrar={() => setSelector(false)} onElegir={agregarEjercicios} />
     </SafeAreaView>
   );
@@ -544,6 +551,8 @@ const s = StyleSheet.create({
   dBtnSaltar: { backgroundColor: C.acento },
   dBtn: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.panel2, borderRadius: 8 },
   dBtnTxt: { color: C.tinta, fontWeight: '600' },
+  herr: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea },
+  herrTxt: { color: C.tinta, fontSize: 12, fontWeight: '700' },
   atletas: { gap: 8 },
   calBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa, borderStyle: 'dashed' },
   calTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },

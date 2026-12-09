@@ -100,6 +100,38 @@ los récords y la columna Anterior sin haber entrenado. Para quitarlos, baja al 
 - En Historial y en cada ejercicio puedes filtrar por atleta ("Yo" = tú).
 - Supuesto: el cronómetro de descanso es uno solo para todo el grupo.
 
+## Pliometría
+
+Categoría **Pliometría** con 15 ejercicios (saltos simples, repetidos, a una pierna, salto en profundidad, flexión
+pliométrica y lanzamientos con balón medicinal). Se cuentan **contactos** (anótalos en REPS): principiante ~80-100
+por sesión, intermedio ~100-120, avanzado ~120-140. Descanso completo (60-120 s) y siempre después del calentamiento.
+Código: `src/lib/pliometria.ts`.
+
+## Compartir rutinas y planes con alumnos (sin servidor)
+
+- En una rutina o en un macrociclo toca **Compartir con alumnos**. Se abre el menú de compartir del celular
+  (WhatsApp, correo, etc.) con un mensaje que trae el plan legible y al final un código `FORJA1:...`.
+- El alumno copia el mensaje COMPLETO y en **Plan → Importar** lo pega. Se crean sus rutinas y el plan en su teléfono.
+- Supuesto: no hay servidor ni cuentas; si cambias el plan, hay que volver a enviarlo. Código: `src/lib/compartir.ts`.
+
+## Perfil
+
+Pestaña **Perfil**: nombre, estatura, edad, sexo, peso meta y objetivo (perder grasa, ganar masa muscular, aumentar
+fuerza, rendimiento deportivo o salud general). Registra peso, cintura y % de grasa (uno por día) y ve:
+- IMC, gráficos de peso y cintura, y cuánto falta para tu meta.
+- Ritmo semanal de cambio de peso (recta de las últimas 4 semanas) comparado con el rango recomendado:
+  perder grasa −0,5 a −1% por semana; ganar masa +0,25 a +0,5% por semana.
+- 1RM estimado de sentadilla, banca, peso muerto y press militar, su cambio vs. las 4 semanas anteriores y la fuerza relativa.
+- Actividad de los últimos 7 días (y meta OMS de 150 min si tu objetivo es salud).
+Código: `src/lib/progreso.ts` y `src/app/(tabs)/perfil.tsx`.
+
+## Herramientas durante el entrenamiento
+
+Arriba del entrenamiento está el botón **kg↔lb · 1RM**:
+- Conversor en vivo: escribes kilos y ves libras al tiro (y al revés).
+- Calculadora de 1RM con **Epley** (peso × (1 + reps/30)) y **Brzycki** (peso × 36 / (37 − reps)), su promedio y
+  una tabla de cargas del 60% al 100%. Son más precisas con 10 repeticiones o menos.
+
 ## Calentamiento RAMP
 
 Basado en el sistema RAMP de Ian Jeffreys (libro "El Calentamiento"): 40 ejercicios en la categoría **Calentamiento**,

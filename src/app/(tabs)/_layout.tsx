@@ -31,6 +31,10 @@ export default function LayoutPestanas() {
         name="atletas"
         options={{ title: 'Atletas', tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} /> }}
       />
+      <Tabs.Screen
+        name="perfil"
+        options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color as string} size={size} /> }}
+      />
     </Tabs>
   );
 }

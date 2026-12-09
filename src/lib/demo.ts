@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { guardarPerfil, leerPerfil } from './almacen';
+
 import { desdePlantilla } from './periodizacion';
 import type { Atleta, GrupoAtletas, Macrociclo, Rutina, Serie, Sesion } from './tipos';
 
@@ -160,10 +162,23 @@ export async function cargarDemo() {
   await reemplazar(K_ATLETAS, d.atletas);
   await reemplazar(K_GRUPOS, d.grupos);
   await reemplazar(K_PLANES, d.planes);
+  // Registros de peso de ejemplo (solo si aún no tienes los tuyos): 4 semanas bajando ~0,6% por semana.
+  const p = await leerPerfil();
+  if (!p.registros.some((r) => !r.demo)) {
+    const hoy = new Date();
+    hoy.setHours(8, 0, 0, 0);
+    const registros = Array.from({ length: 9 }, (_, i) => {
+      const dias = (8 - i) * 3.5;
+      return { fecha: hoy.getTime() - Math.round(dias) * 86400000, peso: Math.round((80 - i * 0.28 + (azar(i + 3) - 0.5) * 0.6) * 10) / 10, cintura: Math.round((88 - i * 0.3) * 10) / 10, demo: true };
+    });
+    await guardarPerfil({ ...p, estatura: p.estatura ?? 176, pesoMeta: p.pesoMeta ?? 76, registros });
+  }
   return d.sesiones.filter((s) => !s.atletaId).length;
 }
 
 /** Borra solo lo que creó cargarDemo(). */
 export async function borrarDemo() {
+  const p = await leerPerfil();
+  await guardarPerfil({ ...p, registros: p.registros.filter((r) => !r.demo) });
   for (const k of [K_SESIONES, K_RUTINAS, K_ATLETAS, K_GRUPOS, K_PLANES]) await reemplazar(k, []);
 }

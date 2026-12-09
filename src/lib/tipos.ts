@@ -7,13 +7,14 @@ export type Grupo =
 export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Calentamiento', 'Otro'];
 
 // Dónde o cómo se entrena. Un ejercicio puede estar en varias categorías.
-export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento';
-export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' }[] = [
+export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Pliometría';
+export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' }[] = [
   { id: 'Calentamiento', nombre: 'Calentamiento', icono: 'flame' },
   { id: 'Gimnasio', nombre: 'Gimnasio', icono: 'barbell' },
   { id: 'Casa', nombre: 'Casa', icono: 'home' },
   { id: 'Funcional', nombre: 'Entrenamiento funcional', icono: 'flash' },
   { id: 'Halterofilia', nombre: 'Halterofilia', icono: 'trophy' },
+  { id: 'Pliometría', nombre: 'Pliometría', icono: 'rocket' },
 ];
 
 export type Musculo =
@@ -112,4 +113,18 @@ export type Macrociclo = {
   inicio: number; // lunes de la primera semana (ms)
   para?: { tipo: 'atleta' | 'grupo'; id: string }; // vacío = para ti
   mesociclos: Mesociclo[];
+};
+
+// ---------- Perfil de quien usa la app ----------
+export type Objetivo = 'Perder grasa' | 'Ganar masa muscular' | 'Aumentar fuerza' | 'Rendimiento deportivo' | 'Salud general';
+export const OBJETIVOS: Objetivo[] = ['Perder grasa', 'Ganar masa muscular', 'Aumentar fuerza', 'Rendimiento deportivo', 'Salud general'];
+export type RegistroCorporal = { fecha: number; peso: number; cintura?: number; grasa?: number; demo?: boolean };
+export type Perfil = {
+  nombre: string;
+  sexo?: 'Hombre' | 'Mujer';
+  edad?: number;
+  estatura?: number; // cm
+  objetivo: Objetivo;
+  pesoMeta?: number;
+  registros: RegistroCorporal[]; // peso (kg), cintura (cm) y % de grasa en el tiempo
 };

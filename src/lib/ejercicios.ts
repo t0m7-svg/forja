@@ -1,4 +1,5 @@
 import { EJERCICIOS_CALENTAMIENTO } from './calentamiento';
+import { EJERCICIOS_PLIOMETRIA } from './pliometria';
 import type { Ejercicio } from './tipos';
 
 // Biblioteca inicial de ejercicios.
@@ -217,7 +218,7 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   { id: 'thruster', video: 'SlyCeNQZ-6M', categorias: ['Funcional', 'Gimnasio'], descanso: 90, nombre: 'Thruster', grupo: 'Cuerpo completo', equipo: 'Kettlebell',
     primarios: ['Cuádriceps', 'Deltoide anterior'], secundarios: ['Glúteo mayor', 'Tríceps', 'Core'],
     tecnica: ['Pesas a la altura de los hombros.', 'Haz una sentadilla completa.', 'Al subir, usa el impulso para empujar las pesas sobre la cabeza.', 'Un solo movimiento fluido.'] },
-  { id: 'salto-cajon', video: 'NYLOoumdJ1Y', categorias: ['Funcional', 'Gimnasio'], descanso: 90, nombre: 'Salto al cajón', grupo: 'Piernas', equipo: 'Cajón',
+  { id: 'salto-cajon', video: 'NYLOoumdJ1Y', categorias: ['Funcional', 'Gimnasio', 'Pliometría'], descanso: 90, nombre: 'Salto al cajón', grupo: 'Piernas', equipo: 'Cajón',
     primarios: ['Cuádriceps', 'Glúteo mayor'], secundarios: ['Gemelos', 'Isquiotibiales'],
     tecnica: ['Empieza con un cajón bajo.', 'Salta con ambos pies usando los brazos.', 'Aterriza suave con todo el pie sobre el cajón.', 'Baja caminando, no saltando hacia atrás.'] },
   { id: 'step-up', video: 'E88WpLYnnSk', categorias: ['Funcional', 'Gimnasio', 'Casa'], descanso: 60, nombre: 'Subida al cajón (step-up)', grupo: 'Piernas', equipo: 'Mancuernas',
@@ -281,6 +282,8 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
     tecnica: ['Tirón de arranque sin meterse bajo la barra.', 'Codos altos y gira los brazos para llevar la barra arriba.', 'Termina con los brazos bloqueados, sin doblar las rodillas.', 'Buen ejercicio técnico y de calentamiento.'] },
   // ---------- Calentamiento RAMP (ver calentamiento.ts) ----------
   ...EJERCICIOS_CALENTAMIENTO,
+  // ---------- Pliometría (ver pliometria.ts) ----------
+  ...EJERCICIOS_PLIOMETRIA,
 ];
 
 // Rutinas de ejemplo que se pueden crear con un toque si no tienes ninguna.

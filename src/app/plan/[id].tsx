@@ -7,6 +7,7 @@ import { GraficoLinea } from '@/components/GraficoLinea';
 import { SelectorRutina } from '@/components/Selectores';
 import { Boton, Tarjeta } from '@/components/ui';
 import { atletas as atletasDB, grupos as gruposDB, leerRutinas, leerSesiones, planes as planesDB } from '@/lib/almacen';
+import { compartirPlan } from '@/lib/compartir';
 import { confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
@@ -291,6 +292,8 @@ export default function EditarPlan() {
             <Boton titulo={`Hoy toca: ${r.nombre}`} icono="play" onPress={() => iniciarEntrenamiento(r, personas)} />
           ) : null;
         })()}
+        <Boton titulo="Compartir con alumnos" icono="share-social-outline" variante="secundario" onPress={() => compartirPlan(plan, rutinas)} />
+        <Text style={s.sub}>Se envía un mensaje (WhatsApp, correo…) con el plan completo y un código. El alumno lo copia y lo pega en Plan → Importar.</Text>
         <Boton titulo="Borrar macrociclo" variante="peligro" onPress={borrarPlan} />
       </ScrollView>
 

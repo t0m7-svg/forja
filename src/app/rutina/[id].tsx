@@ -7,6 +7,7 @@ import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { Boton } from '@/components/ui';
 import { borrarRutina, guardarRutina, leerEjercicios, leerRutinas, nuevoId } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
+import { compartirRutina } from '@/lib/compartir';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import type { Ejercicio, Rutina } from '@/lib/tipos';
@@ -89,6 +90,9 @@ export default function EditarRutina() {
 
         <Boton titulo="Agregar ejercicios" icono="add" variante="secundario" onPress={() => setSelector(true)} />
         <Boton titulo="Guardar rutina" onPress={guardar} />
+        {!esNueva && rutina.ejercicios.length > 0 && (
+          <Boton titulo="Compartir con alumnos" icono="share-social-outline" variante="secundario" onPress={() => compartirRutina(rutina)} />
+        )}
         {!esNueva && <Boton titulo="Borrar rutina" variante="peligro" onPress={borrar} />}
       </ScrollView>
 

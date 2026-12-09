@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { EJERCICIOS_BASE } from './ejercicios';
-import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from './tipos';
+import type { Perfil, Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from './tipos';
 
 // Por ahora todo se guarda en el teléfono (AsyncStorage).
 // Más adelante se puede pasar a una base de datos en la nube (por ejemplo Supabase).
@@ -15,6 +15,7 @@ const K = {
   atletas: 'forja.atletas.v1',
   grupos: 'forja.grupos.v1',
   planes: 'forja.planes.v1',
+  perfil: 'forja.perfil.v1',
 };
 
 async function leer<T>(clave: string, porDefecto: T): Promise<T> {
@@ -101,3 +102,8 @@ function lista<T extends { id: string }>(clave: string) {
 export const atletas = lista<Atleta>(K.atletas);
 export const grupos = lista<GrupoAtletas>(K.grupos);
 export const planes = lista<Macrociclo>(K.planes);
+
+// ---------- Perfil ----------
+export const PERFIL_VACIO: Perfil = { nombre: '', objetivo: 'Aumentar fuerza', registros: [] };
+export const leerPerfil = async () => ({ ...PERFIL_VACIO, ...(await leer<Perfil>(K.perfil, PERFIL_VACIO)) });
+export const guardarPerfil = (p: Perfil) => escribir(K.perfil, p);
