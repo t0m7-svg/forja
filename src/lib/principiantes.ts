@@ -69,7 +69,7 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
   const pre = c.previos.map((p) => ej(p, 3, '5'));
   const cardio = c.cardio ? [{ ejercicioId: c.cardio[0], series: 1, reps: c.cardio[1] }] : [];
   const rodilla = o.objetivo === 'Aumentar fuerza' ? 'rodillaFuerza' : 'rodilla';
-  const nota = `Principiante · ${o.objetivo} · ${lugar}. ${c.nota} Antes de empezar agrega el calentamiento RAMP.`;
+  const nota = `Principiante · ${o.objetivo} · ${lugar}. ${c.nota} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
 
   const A: Rutina = { id: nuevoId(), nombre: `Inicio A · cuerpo completo (${lugar})`, nota,
     ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2)), ej('core', 2)]), ...cardio] };

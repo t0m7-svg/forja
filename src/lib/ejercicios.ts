@@ -1,4 +1,5 @@
 import { EJERCICIOS_CALENTAMIENTO } from './calentamiento';
+import { EJERCICIOS_MOVILIDAD } from './movilidad';
 import { EJERCICIOS_PLIOMETRIA } from './pliometria';
 import { EJERCICIOS_AEROBICOS } from './aerobico';
 import type { Ejercicio } from './tipos';
@@ -281,8 +282,9 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   { id: 'muscle-snatch', video: 'uUzfvKNPaZc', categorias: ['Halterofilia'], descanso: 90, nombre: 'Muscle snatch', grupo: 'Halterofilia', equipo: 'Barra',
     primarios: ['Trapecio', 'Deltoide lateral'], secundarios: ['Deltoide posterior', 'Glúteo mayor', 'Erectores espinales'],
     tecnica: ['Tirón de arranque sin meterse bajo la barra.', 'Codos altos y gira los brazos para llevar la barra arriba.', 'Termina con los brazos bloqueados, sin doblar las rodillas.', 'Buen ejercicio técnico y de calentamiento.'] },
-  // ---------- Calentamiento RAMP (ver calentamiento.ts) ----------
+  // ---------- Calentamiento y movilidad articular (ver calentamiento.ts y movilidad.ts) ----------
   ...EJERCICIOS_CALENTAMIENTO,
+  ...EJERCICIOS_MOVILIDAD,
   // ---------- Pliometría (ver pliometria.ts) ----------
   ...EJERCICIOS_PLIOMETRIA,
   // ---------- Resistencia aeróbica por métodos (ver aerobico.ts) ----------

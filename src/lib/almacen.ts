@@ -16,6 +16,7 @@ const K = {
   grupos: 'forja.grupos.v1',
   planes: 'forja.planes.v1',
   perfil: 'forja.perfil.v1',
+  descansos: 'forja.descansos-ejercicio.v1',
 };
 
 async function leer<T>(clave: string, porDefecto: T): Promise<T> {
@@ -81,6 +82,14 @@ export const leerDescanso = () => leer<number>(K.descanso, 90);
 export const guardarDescanso = (seg: number) => escribir(K.descanso, seg);
 export const leerPreguntarRpe = () => leer<boolean>(K.preguntarRpe, true);
 export const guardarPreguntarRpe = (v: boolean) => escribir(K.preguntarRpe, v);
+/** Descanso elegido por ejercicio (segundos): entre series y al cambiar al siguiente ejercicio. */
+export type DescansoEjercicio = { serie?: number; cambio?: number };
+export const leerDescansos = () => leer<Record<string, DescansoEjercicio>>(K.descansos, {});
+export async function guardarDescansoEjercicio(id: string, d: DescansoEjercicio) {
+  const m = await leerDescansos();
+  m[id] = { ...m[id], ...d };
+  await escribir(K.descansos, m);
+}
 
 // ---------- Lista genérica con id (atletas, grupos, planes) ----------
 function lista<T extends { id: string }>(clave: string) {

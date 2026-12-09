@@ -6,19 +6,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EditorDescanso } from '@/components/EditorDescanso';
 import { Herramientas } from '@/components/Herramientas';
 import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { SelectorRPE } from '@/components/SelectorRPE';
 import { Boton } from '@/components/ui';
 import {
-  atletas as atletasDB, borrarEnCurso, guardarEnCurso, guardarPreguntarRpe, guardarSesion, leerEjercicios,
+  atletas as atletasDB, borrarEnCurso, type DescansoEjercicio, guardarDescansoEjercicio, guardarEnCurso, leerDescansos, guardarPreguntarRpe, guardarSesion, leerEjercicios,
   leerEnCurso, leerPreguntarRpe, leerSesiones, nuevoId,
 } from '@/lib/almacen';
 import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
-import { CALENTAMIENTOS } from '@/lib/calentamiento';
 import { sesionesDe } from '@/lib/iniciar';
 import type { Atleta, EjercicioEnCurso, EntrenamientoEnCurso, Ejercicio, Serie, Sesion } from '@/lib/tipos';
 
@@ -31,19 +31,23 @@ export default function PantallaEntrenar() {
   // Descanso: parte solo al marcar ✓. Guarda cuándo termina (ms) y cuánto dura en total (s).
   const [finDescanso, setFinDescanso] = useState<number | null>(null);
   const [totalDescanso, setTotalDescanso] = useState(90);
+  // Qué descanso corre: entre series o cambio de ejercicio, y de qué ejercicio.
+  const [infoDescanso, setInfoDescanso] = useState<{ ei: number; tipo: 'serie' | 'cambio' } | null>(null);
+  const [prefDescanso, setPrefDescanso] = useState<Record<string, DescansoEjercicio>>({});
+  const [editarDescanso, setEditarDescanso] = useState<{ ei: number; foco?: 'serie' | 'cambio' } | null>(null);
   const vibro = useRef(false);
   // Serie cuyo RPE se está anotando.
   const [rpeSel, setRpeSel] = useState<{ ei: number; si: number } | null>(null);
   const [preguntarRpe, setPreguntarRpe] = useState(true);
   const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [elegirAtleta, setElegirAtleta] = useState(false);
-  const [elegirCal, setElegirCal] = useState(false);
   const [herramientas, setHerramientas] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const [e, ej, h, p, a] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe(), atletasDB.leer()]);
+      const [e, ej, h, p, a, d] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe(), atletasDB.leer(), leerDescansos()]);
       setPreguntarRpe(p);
+      setPrefDescanso(d);
       setAtletas(a);
       if (!e) {
         router.back();
@@ -69,6 +73,30 @@ export default function PantallaEntrenar() {
       setFinDescanso(null);
     }
   }, [finDescanso, restante]);
+
+  // Descanso de un ejercicio: lo editado en este entrenamiento > lo recordado > el sugerido del ejercicio.
+  function descansosDe(x: EjercicioEnCurso) {
+    const pref = prefDescanso[x.ejercicioId] ?? {};
+    const serie = x.descanso ?? pref.serie ?? ejercicios.find((e) => e.id === x.ejercicioId)?.descanso ?? 90;
+    const cambio = x.descansoCambio ?? pref.cambio ?? (serie === 0 ? 0 : Math.max(serie, 120));
+    return { serie, cambio };
+  }
+
+  function guardarDescansos(ei: number, serie: number, cambio: number) {
+    const id = ent!.ejercicios[ei].ejercicioId;
+    const poner = (l: EjercicioEnCurso[]) => l.map((x) => (x.ejercicioId === id ? { ...x, descanso: serie, descansoCambio: cambio } : x));
+    actualizar((e) => ({ ...e, ejercicios: poner(e.ejercicios), otros: e.otros?.map((o) => ({ ...o, ejercicios: poner(o.ejercicios) })) }));
+    setPrefDescanso((m) => ({ ...m, [id]: { serie, cambio } }));
+    guardarDescansoEjercicio(id, { serie, cambio });
+    // Si está corriendo el descanso de este ejercicio, se ajusta al nuevo tiempo.
+    if (finDescanso && infoDescanso?.ei === ei) {
+      const nuevo = infoDescanso.tipo === 'serie' ? serie : cambio;
+      const inicio = finDescanso - totalDescanso * 1000;
+      if (nuevo === 0 || inicio + nuevo * 1000 <= Date.now()) setFinDescanso(null);
+      else { setTotalDescanso(nuevo); setFinDescanso(inicio + nuevo * 1000); }
+    }
+    setEditarDescanso(null);
+  }
 
   // Historial del atleta que se está mostrando (para la columna Anterior).
   const hist = sesionesDe(historial, ent?.atletaId);
@@ -159,12 +187,16 @@ export default function PantallaEntrenar() {
     }));
     if (marcando) {
       vibro.current = false;
-      // Descanso sugerido según el ejercicio (multiarticulares pesados: más largo).
-      // Los ejercicios de calentamiento no tienen descanso (0): se pasa directo al siguiente.
-      const seg = ejercicios.find((x) => x.id === ent!.ejercicios[ei].ejercicioId)?.descanso ?? 90;
+      // Si con esta serie se terminó el ejercicio y viene otro, corre el descanso de "cambio de ejercicio".
+      // Calentamiento y movilidad no tienen descanso (0): se pasa directo al siguiente.
+      const x = ent!.ejercicios[ei];
+      const ultima = x.series.every((z, j) => j === si || z.hecha) && ei < ent!.ejercicios.length - 1;
+      const d = descansosDe(x);
+      const seg = ultima ? d.cambio : d.serie;
       if (seg > 0) {
         setTotalDescanso(seg);
         setFinDescanso(Date.now() + seg * 1000);
+        setInfoDescanso({ ei, tipo: ultima ? 'cambio' : 'serie' });
       } else setFinDescanso(null);
       if (preguntarRpe && serie.rpe == null) setRpeSel({ ei, si });
     }
@@ -214,23 +246,6 @@ export default function PantallaEntrenar() {
       [lista[ei], lista[j]] = [lista[j], lista[ei]];
       return { ...e, ejercicios: lista };
     });
-  }
-
-  // Agrega un calentamiento RAMP al principio (a todos los atletas si es en grupo).
-  function agregarCalentamiento(id: string) {
-    setElegirCal(false);
-    const c = CALENTAMIENTOS.find((x) => x.id === id);
-    if (!c) return;
-    const nuevos: EjercicioEnCurso[] = c.ejercicios.map((e) => ({
-      ejercicioId: e.ejercicioId,
-      series: Array.from({ length: e.series }, () => ({ kg: '', reps: String(e.reps), hecha: false })),
-    }));
-    const sinCal = (l: EjercicioEnCurso[]) => l.filter((x) => !x.ejercicioId.startsWith('cal-'));
-    actualizar((e) => ({
-      ...e,
-      ejercicios: [...nuevos, ...sinCal(e.ejercicios)],
-      otros: e.otros?.map((o) => ({ ...o, ejercicios: [...nuevos.map((n) => ({ ...n, series: n.series.map((z) => ({ ...z })) })), ...sinCal(o.ejercicios)] })),
-    }));
   }
 
   // En grupo, el ejercicio nuevo se agrega a todos los atletas.
@@ -354,17 +369,6 @@ export default function PantallaEntrenar() {
             </ScrollView>
           )}
 
-          {!ent.ejercicios.some((x) => x.ejercicioId.startsWith('cal-')) && (
-            <Pressable onPress={() => setElegirCal(true)} style={s.calBtn}>
-              <Ionicons name="flame" size={20} color={C.turquesa} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.calTit}>Agregar calentamiento RAMP</Text>
-                <Text style={s.calSub}>Aumentar · Activar y Movilizar · Potenciar (10-15 min)</Text>
-              </View>
-              <Ionicons name="add-circle" size={24} color={C.turquesa} />
-            </Pressable>
-          )}
-
           {ent.ejercicios.map((x, ei) => {
             const anteriores = ultimasSeries(hist, x.ejercicioId);
             return (
@@ -378,6 +382,15 @@ export default function PantallaEntrenar() {
                   <Pressable onPress={() => moverEjercicio(ei, 1)} hitSlop={6}><Ionicons name="arrow-down" size={18} color={C.suave} /></Pressable>
                   <Pressable onPress={() => quitarEjercicio(ei)} hitSlop={6}><Ionicons name="trash-outline" size={18} color={C.peligro} /></Pressable>
                 </View>
+
+                <Pressable onPress={() => setEditarDescanso({ ei })} style={s.descEj} hitSlop={4}>
+                  <Ionicons name="timer-outline" size={15} color={C.turquesa} />
+                  <Text style={s.descEjTxt}>
+                    Entre series <Text style={s.descEjNum}>{descansosDe(x).serie ? fmtReloj(descansosDe(x).serie) : 'sin'}</Text>
+                    {'  ·  '}Al cambiar <Text style={s.descEjNum}>{descansosDe(x).cambio ? fmtReloj(descansosDe(x).cambio) : 'sin'}</Text>
+                  </Text>
+                  <Ionicons name="pencil" size={13} color={C.suave} />
+                </Pressable>
 
                 <View style={s.filaTit}>
                   <Text style={[s.th, s.cSerie]}>#</Text>
@@ -448,10 +461,12 @@ export default function PantallaEntrenar() {
         <View style={s.descansoOn}>
           <View style={[s.barra, { width: `${Math.max(0, Math.min(100, (restante / totalDescanso) * 100))}%` }]} />
           <View style={[centrado, s.descansoFila]}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.descansoEtq}>DESCANSO</Text>
-              <Text style={s.descansoReloj}>{fmtReloj(restante)}</Text>
-            </View>
+            <Pressable style={{ flex: 1 }} onPress={() => infoDescanso && setEditarDescanso({ ei: infoDescanso.ei, foco: infoDescanso.tipo })}>
+              <Text style={s.descansoEtq} numberOfLines={1}>
+                {infoDescanso?.tipo === 'cambio' ? `CAMBIO → ${nombreDe(ejercicios, ent.ejercicios[infoDescanso.ei + 1]?.ejercicioId ?? '').toUpperCase()}` : 'DESCANSO'}
+              </Text>
+              <Text style={s.descansoReloj}>{fmtReloj(restante)} <Ionicons name="pencil" size={14} color={C.suave} /></Text>
+            </Pressable>
             <Pressable onPress={() => cambiarDescanso(-15)} style={s.dBtn}><Text style={s.dBtnTxt}>−15</Text></Pressable>
             <Pressable onPress={() => cambiarDescanso(15)} style={s.dBtn}><Text style={s.dBtnTxt}>+15</Text></Pressable>
             <Pressable onPress={() => setFinDescanso(null)} style={[s.dBtn, s.dBtnSaltar]}><Text style={s.dBtnTxt}>Saltar</Text></Pressable>
@@ -490,23 +505,15 @@ export default function PantallaEntrenar() {
           </View>
         </Pressable>
       </Modal>
-      <Modal visible={elegirCal} transparent animationType="fade" onRequestClose={() => setElegirCal(false)}>
-        <Pressable style={s.fondoModal} onPress={() => setElegirCal(false)}>
-          <View style={s.modal}>
-            <Text style={s.modalTit}>Calentamiento RAMP</Text>
-            {CALENTAMIENTOS.map((c) => (
-              <Pressable key={c.id} onPress={() => agregarCalentamiento(c.id)} style={s.modalFila}>
-                <Ionicons name="flame-outline" size={18} color={C.turquesa} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.modalTxt}>{c.nombre}</Text>
-                  <Text style={s.ayuda2}>{c.texto}</Text>
-                </View>
-              </Pressable>
-            ))}
-            <Text style={s.ayuda}>Se agrega al inicio. En los ejercicios por tiempo o distancia, REPS = segundos o metros.</Text>
-          </View>
-        </Pressable>
-      </Modal>
+      <EditorDescanso
+        visible={editarDescanso != null}
+        nombre={editarDescanso ? nombreDe(ejercicios, ent.ejercicios[editarDescanso.ei]?.ejercicioId ?? '') : ''}
+        serie={editarDescanso && ent.ejercicios[editarDescanso.ei] ? descansosDe(ent.ejercicios[editarDescanso.ei]).serie : 90}
+        cambio={editarDescanso && ent.ejercicios[editarDescanso.ei] ? descansosDe(ent.ejercicios[editarDescanso.ei]).cambio : 120}
+        foco={editarDescanso?.foco}
+        onCerrar={() => setEditarDescanso(null)}
+        onGuardar={(a, b) => editarDescanso && guardarDescansos(editarDescanso.ei, a, b)}
+      />
       <Herramientas visible={herramientas} onCerrar={() => setHerramientas(false)} />
       <SelectorEjercicios visible={selector} onCerrar={() => setSelector(false)} onElegir={agregarEjercicios} />
     </SafeAreaView>
@@ -524,6 +531,9 @@ const s = StyleSheet.create({
   ejCab: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 4 },
   ejNombre: { color: C.acentoClaro, fontSize: 17, fontWeight: '700' },
   meta: { color: C.turquesa, fontSize: 13, fontWeight: '700', marginTop: 2 },
+  descEj: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, backgroundColor: C.panel2 },
+  descEjTxt: { color: C.suave, fontSize: 12 },
+  descEjNum: { color: C.turquesa, fontWeight: '800' },
   filaTit: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   th: { color: C.suave, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 8 },
@@ -557,9 +567,6 @@ const s = StyleSheet.create({
   herr: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea },
   herrTxt: { color: C.tinta, fontSize: 12, fontWeight: '700' },
   atletas: { gap: 8 },
-  calBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa, borderStyle: 'dashed' },
-  calTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
-  calSub: { color: C.suave, fontSize: 12, marginTop: 2 },
   ayuda2: { color: C.suave, fontSize: 12, marginTop: 2 },
   atleta: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea },
   atletaOn: { backgroundColor: C.acento, borderColor: C.acentoClaro },

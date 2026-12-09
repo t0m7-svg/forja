@@ -161,18 +161,20 @@ Arriba del entrenamiento está el botón **kg↔lb · 1RM**:
 - Calculadora de 1RM con **Epley** (peso × (1 + reps/30)) y **Brzycki** (peso × 36 / (37 − reps)), su promedio y
   una tabla de cargas del 60% al 100%. Son más precisas con 10 repeticiones o menos.
 
-## Calentamiento RAMP
+## Calentamiento y movilidad articular
 
-Basado en el sistema RAMP de Ian Jeffreys (libro "El Calentamiento"): 40 ejercicios en la categoría **Calentamiento**,
-ordenados por fase:
-- **R · Aumentar (Raise)**: 3-5 min de movimiento suave que sube de a poco (trote, skipping, shuffle, carioca, máquina).
-- **A · Activar**: 1-3 ejercicios solo si hay una zona débil (rotaciones de hombro con banda, Y-T-L, glúteo, pie, plancha).
-- **M · Movilizar**: 4-5 ejercicios de 8-12 reps por todo el rango (zancadas, sentadillas, oruga, spiderman, una pierna).
-- **P · Potenciar**: intensidad creciente hasta esfuerzos máximos (saltos, aceleraciones y series de aproximación).
+- En **Ejercicios** hay dos categorías: **Calentamiento** (trote, desplazamientos, zancadas, sentadillas, saltos suaves…)
+  y **Movilidad articular** (17 ejercicios de cuello a tobillos: círculos de hombros, gato-camello, rotación torácica,
+  cadera 90/90, rodilla a la pared…). Se agregan a una rutina o al entrenamiento como cualquier ejercicio.
+- No tienen descanso: al marcar ✓ pasas directo al siguiente. En los ejercicios por tiempo, anota los segundos en REPS.
+- Código: `src/lib/calentamiento.ts` y `src/lib/movilidad.ts`.
 
-Al empezar un entrenamiento aparece **Agregar calentamiento RAMP** con 3 calentamientos listos (tren inferior, tren superior
-y potencia/halterofilia). Los ejercicios de calentamiento no tienen descanso automático. En los de tiempo o distancia, REPS = segundos o metros.
-Código: `src/lib/calentamiento.ts`.
+## Descanso editable
+
+- Cada ejercicio del entrenamiento muestra "Entre series 1:30 · Al cambiar 2:00": tócalo para cambiar ambos tiempos.
+- Al marcar ✓ la última serie de un ejercicio corre el descanso **de cambio** ("CAMBIO → siguiente ejercicio").
+- Mientras corre el descanso, toca el reloj para editarlo. Lo que elijas queda guardado para ese ejercicio.
+- Código: `src/components/EditorDescanso.tsx`.
 
 ## Periodización (pestaña Plan, la de inicio)
 

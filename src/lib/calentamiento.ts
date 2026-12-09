@@ -1,4 +1,6 @@
-import type { Ejercicio, FaseRamp } from './tipos';
+import type { Ejercicio } from './tipos';
+
+type FaseRamp = 'Raise' | 'Activación' | 'Movilización' | 'Potenciación'; // solo para ordenar la lista
 
 // ---------------------------------------------------------------------------
 // Calentamiento con el sistema RAMP (Ian Jeffreys, "El Calentamiento", 2019):
@@ -14,22 +16,9 @@ import type { Ejercicio, FaseRamp } from './tipos';
 // En los ejercicios por tiempo, anota los segundos en la columna REPS.
 // ---------------------------------------------------------------------------
 
-export const NOMBRE_FASE: Record<FaseRamp, string> = {
-  Raise: 'R · Aumentar (Raise)',
-  'Activación': 'A · Activar',
-  'Movilización': 'M · Movilizar',
-  'Potenciación': 'P · Potenciar',
-};
-export const TEXTO_FASE: Record<FaseRamp, string> = {
-  Raise: 'Fase 1 del calentamiento RAMP: 3-5 min de movimiento suave que sube de a poco la temperatura y el pulso.',
-  'Activación': 'Fase 2 (opcional): 1-3 ejercicios para "despertar" una zona débil (hombro, glúteo, tronco o pie).',
-  'Movilización': 'Fase 2: 4-5 ejercicios de 8-12 reps que mueven las articulaciones por todo su rango de forma activa.',
-  'Potenciación': 'Fase 3: 5-10 min de intensidad creciente hasta esfuerzos máximos, parecidos a lo que harás en la sesión.',
-};
-
-type Base = Omit<Ejercicio, 'grupo' | 'categorias' | 'descanso' | 'fase'> & { descanso?: number };
-const fase = (f: FaseRamp, lista: Base[]): Ejercicio[] =>
-  lista.map((e) => ({ ...e, grupo: 'Calentamiento', categorias: ['Calentamiento'], descanso: e.descanso ?? 0, fase: f }));
+type Base = Omit<Ejercicio, 'grupo' | 'categorias' | 'descanso'> & { descanso?: number };
+const fase = (_f: FaseRamp, lista: Base[]): Ejercicio[] =>
+  lista.map((e) => ({ ...e, grupo: 'Calentamiento', categorias: ['Calentamiento'], descanso: e.descanso ?? 0 }));
 
 export const EJERCICIOS_CALENTAMIENTO: Ejercicio[] = [
   // ---------- R · Raise: subir temperatura con patrones de movimiento ----------
@@ -127,57 +116,4 @@ export const EJERCICIOS_CALENTAMIENTO: Ejercicio[] = [
     { id: 'cal-pared-a', nombre: 'Ejercicio de pared (técnica de aceleración)', equipo: 'Peso corporal', primarios: ['Flexores de cadera', 'Glúteo mayor'], secundarios: ['Core', 'Gemelos'],
       tecnica: ['Manos en la pared, cuerpo inclinado en línea recta.', 'Sube una rodilla y cambia de pierna rápido (1 o 3 cambios).', 'Pie bajo la cadera, tobillo firme.'] },
   ]),
-];
-
-// ---------- Calentamientos RAMP listos para agregar al entrenamiento ----------
-export const CALENTAMIENTOS: { id: string; nombre: string; texto: string; ejercicios: { ejercicioId: string; series: number; reps: number }[] }[] = [
-  {
-    id: 'inferior',
-    nombre: 'Tren inferior (sentadilla, peso muerto)',
-    texto: '≈ 12 min: trote y desplazamientos, movilidad de cadera y tobillo, saltos y series de aproximación.',
-    ejercicios: [
-      { ejercicioId: 'cal-trote', series: 1, reps: 120 },
-      { ejercicioId: 'cal-skipping-a', series: 1, reps: 20 },
-      { ejercicioId: 'cal-shuffle', series: 1, reps: 20 },
-      { ejercicioId: 'cal-minibanda-lateral', series: 1, reps: 10 },
-      { ejercicioId: 'cal-balanceo-talones', series: 1, reps: 8 },
-      { ejercicioId: 'cal-zancada-codo', series: 1, reps: 8 },
-      { ejercicioId: 'cal-pmr-una-pierna', series: 1, reps: 8 },
-      { ejercicioId: 'cal-sentadilla-brazos', series: 1, reps: 10 },
-      { ejercicioId: 'cal-salto-clavar', series: 2, reps: 3 },
-      { ejercicioId: 'cal-aproximacion', series: 3, reps: 5 },
-    ],
-  },
-  {
-    id: 'superior',
-    nombre: 'Tren superior (press, remo, dominadas)',
-    texto: '≈ 10 min: máquina suave, activación de hombro, oruga y lanzamientos.',
-    ejercicios: [
-      { ejercicioId: 'cal-maquina', series: 1, reps: 180 },
-      { ejercicioId: 'cal-rot-externa', series: 1, reps: 12 },
-      { ejercicioId: 'cal-ytl', series: 1, reps: 6 },
-      { ejercicioId: 'cal-pantorrillas-hombros', series: 1, reps: 12 },
-      { ejercicioId: 'cal-oruga', series: 1, reps: 6 },
-      { ejercicioId: 'cal-spiderman', series: 1, reps: 8 },
-      { ejercicioId: 'cal-lanzamiento', series: 2, reps: 5 },
-      { ejercicioId: 'cal-aproximacion', series: 3, reps: 5 },
-    ],
-  },
-  {
-    id: 'potencia',
-    nombre: 'Potencia / halterofilia / funcional',
-    texto: '≈ 15 min: raise con skipping, movilidad completa y potenciación con saltos y aceleraciones.',
-    ejercicios: [
-      { ejercicioId: 'cal-skipping-bajo', series: 1, reps: 20 },
-      { ejercicioId: 'cal-carioca', series: 1, reps: 20 },
-      { ejercicioId: 'cal-talones-gluteos', series: 1, reps: 20 },
-      { ejercicioId: 'cal-zancada-rot', series: 1, reps: 8 },
-      { ejercicioId: 'cal-sentadilla-puntas', series: 1, reps: 6 },
-      { ejercicioId: 'cal-paso-oso', series: 1, reps: 10 },
-      { ejercicioId: 'cal-plancha-brazo-pierna', series: 1, reps: 8 },
-      { ejercicioId: 'cal-pogo', series: 2, reps: 10 },
-      { ejercicioId: 'cal-bound-lateral', series: 2, reps: 6 },
-      { ejercicioId: 'cal-aproximacion', series: 3, reps: 3 },
-    ],
-  },
 ];

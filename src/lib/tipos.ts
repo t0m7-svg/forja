@@ -4,14 +4,15 @@ import type { Anamnesis } from './anamnesis';
 
 export type Grupo =
   | 'Pecho' | 'Espalda' | 'Hombros' | 'Bíceps' | 'Tríceps'
-  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Halterofilia' | 'Cardio' | 'Calentamiento' | 'Otro';
+  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Halterofilia' | 'Cardio' | 'Calentamiento' | 'Movilidad articular' | 'Otro';
 
-export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Calentamiento', 'Otro'];
+export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Calentamiento', 'Movilidad articular', 'Otro'];
 
 // Dónde o cómo se entrena. Un ejercicio puede estar en varias categorías.
-export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Pliometría' | 'Resistencia';
-export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' | 'heart' }[] = [
+export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Movilidad' | 'Pliometría' | 'Resistencia';
+export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' | 'heart' | 'body' }[] = [
   { id: 'Calentamiento', nombre: 'Calentamiento', icono: 'flame' },
+  { id: 'Movilidad', nombre: 'Movilidad articular', icono: 'body' },
   { id: 'Gimnasio', nombre: 'Gimnasio', icono: 'barbell' },
   { id: 'Casa', nombre: 'Casa', icono: 'home' },
   { id: 'Funcional', nombre: 'Entrenamiento funcional', icono: 'flash' },
@@ -47,12 +48,7 @@ export type Ejercicio = {
   categorias: Categoria[]; // Gimnasio, Casa y/o Funcional
   descanso: number; // descanso sugerido entre series, en segundos
   propio?: boolean; // creado por la persona
-  fase?: FaseRamp; // solo ejercicios de calentamiento
 };
-
-// Fases del calentamiento RAMP (Ian Jeffreys): Raise, Activar y Movilizar, Potenciar.
-export type FaseRamp = 'Raise' | 'Activación' | 'Movilización' | 'Potenciación';
-export const FASES_RAMP: FaseRamp[] = ['Raise', 'Activación', 'Movilización', 'Potenciación'];
 
 // Una rutina es una plantilla: qué ejercicios y cuántas series.
 export type Rutina = {
@@ -67,7 +63,7 @@ export type Rutina = {
 // rpe: esfuerzo percibido 1 a 10 (vacío = sin anotar). Las RIR se calculan desde el RPE.
 export type SerieEnCurso = { kg: string; reps: string; hecha: boolean; rpe?: number };
 
-export type EjercicioEnCurso = { ejercicioId: string; series: SerieEnCurso[]; meta?: string }; // meta = lo que pide la rutina, ej. "3 × 8-12"
+export type EjercicioEnCurso = { ejercicioId: string; series: SerieEnCurso[]; meta?: string; descanso?: number; descansoCambio?: number }; // meta = lo que pide la rutina, ej. "3 × 8-12"
 
 export type EntrenamientoEnCurso = {
   nombre: string;
