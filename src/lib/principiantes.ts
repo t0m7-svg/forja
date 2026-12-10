@@ -112,7 +112,7 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
     ? 'Tipo de cuerpo endomorfo: el aeróbico extra se suma cuando tu cuerpo se adapte (desde la semana 5); por ahora la prioridad es la fuerza y el hábito.'
     : ajusteC?.nota;
   const extras = [o.nivel && AJUSTE_NIVEL[o.nivel].nota, notaCuerpo, sedentario ? 'Desde la semana 5, si te sientes bien, suma 10-15 min de caminata rápida al final.' : ''].filter(Boolean).join(' ');
-  const nota = `Principiante · ${o.objetivo} · ${lugar}${o.nivel ? ` · nivel ${o.nivel.toLowerCase()}` : ''}${o.cuerpo ? ` · ${o.cuerpo.toLowerCase()}` : ''}. ${c.nota}${extras ? ` ${extras}` : ''} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
+  const nota = `Principiante · ${o.objetivo} · ${lugar}${o.nivel ? ` · nivel ${o.nivel.toLowerCase()}` : ''}${o.cuerpo ? ` · ${o.cuerpo.toLowerCase()}` : ''}. ${sedentario ? c.nota.replace(/ ?Termina con el trabajo aeróbico[^.]*\./, '') : c.nota}${extras ? ` ${extras}` : ''} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
 
   // Una rutina por cada día elegido (pauta NSCA/ACSM para principiantes):
   //  · 2-3 días: cuerpo completo (A, B y C) con al menos 1 día de descanso entre sesiones.
