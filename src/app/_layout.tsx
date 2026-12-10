@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { Dialogo } from '@/components/Dialogo';
 import { C } from '@/lib/estilo';
 
 SplashScreen.preventAutoHideAsync();
@@ -34,6 +35,7 @@ export default function Layout() {
         <Stack.Screen name="guia" options={{ title: 'Guía de inicio' }} />
         <Stack.Screen name="principiantes" options={{ title: 'Rutinas para principiantes' }} />
       </Stack>
+      <Dialogo />
     </>
   );
 }

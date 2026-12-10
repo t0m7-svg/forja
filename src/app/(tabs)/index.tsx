@@ -186,6 +186,8 @@ export default function Plan() {
             <Pressable
               hitSlop={6}
               onPress={async () => {
+                const ok = await confirmar('¿Seguro?', 'El recuadro de la encuesta no volverá a aparecer. Si recién empiezas a entrenar, te recomendamos responderla primero.', 'Sí, quitar');
+                if (!ok) return;
                 await AsyncStorage.setItem(K_AVISO_ENCUESTA, 'oculto');
                 setAvisoEncuesta(false);
               }}>
