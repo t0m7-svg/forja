@@ -12,7 +12,7 @@ SplashScreen.preventAutoHideAsync();
 
 // En la web, la app siempre parte en INICIO aunque el enlace o el acceso directo de la
 // pantalla de inicio se haya guardado estando en otra pestaña (por ejemplo /perfil).
-const PESTANAS = ['/perfil', '/historial', '/atletas'];
+const PESTANAS = ['/perfil', '/historial', '/atletas', '/avanzado'];
 const partirEnInicio = Platform.OS === 'web' && typeof window !== 'undefined' && PESTANAS.includes(window.location.pathname.replace(/\/+$/, ''));
 
 export default function Layout() {

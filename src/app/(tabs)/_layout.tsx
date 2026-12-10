@@ -23,6 +23,10 @@ export default function LayoutPestanas() {
         options={{ title: 'INICIO', tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
+        name="avanzado"
+        options={{ title: 'AVANZADO', tabBarIcon: ({ color, size }) => <Ionicons name="rocket" color={color as string} size={size} /> }}
+      />
+      <Tabs.Screen
         name="historial"
         options={{ title: 'HISTORIAL', tabBarIcon: ({ color, size }) => <Ionicons name="calendar" color={color as string} size={size} /> }}
       />

@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '@/components/Chips';
 import { Boton } from '@/components/ui';
 import { atletas as atletasDB, guardarRutina, leerEjercicios, planes } from '@/lib/almacen';
-import { DIAS_SEMANA, type Equipo, EQUIPOS, type Lugar, LUGARES, MINUTOS, type Nivel, NIVELES, TEXTO_NIVEL } from '@/lib/anamnesis';
+import { DIAS_SEMANA, type Equipo, EQUIPOS, normalizarEquipo, type Lugar, LUGARES, MINUTOS, type Nivel, NIVELES, TEXTO_NIVEL } from '@/lib/anamnesis';
 import { C, centrado } from '@/lib/estilo';
 import { generarRutinas, planInicio, type Somatotipo, SOMATOTIPOS, TEXTO_SOMATOTIPO } from '@/lib/principiantes';
 import { type Ejercicio, type Objetivo, OBJETIVOS } from '@/lib/tipos';
@@ -15,7 +15,7 @@ import { type Ejercicio, type Objetivo, OBJETIVOS } from '@/lib/tipos';
 export default function Principiantes() {
   const p = useLocalSearchParams<{ lugar?: string; equipo?: string; objetivo?: string; dias?: string; minutos?: string; atleta?: string; nivel?: string; cuerpo?: string }>();
   const [lugar, setLugar] = useState<Lugar>((LUGARES as readonly string[]).includes(p.lugar ?? '') ? (p.lugar as Lugar) : 'Gimnasio');
-  const [equipo, setEquipo] = useState<Equipo[]>(p.equipo ? (p.equipo.split('|').filter((e) => (EQUIPOS as readonly string[]).includes(e)) as Equipo[]) : ['Nada']);
+  const [equipo, setEquipo] = useState<Equipo[]>(p.equipo ? normalizarEquipo(p.equipo.split('|')) : ['Nada']);
   const [objetivo, setObjetivo] = useState<Objetivo>(OBJETIVOS.includes(p.objetivo as Objetivo) ? (p.objetivo as Objetivo) : 'Salud general');
   const [dias, setDias] = useState(Number(p.dias) || 3);
   const [minutos, setMinutos] = useState(Number(p.minutos) || 45);

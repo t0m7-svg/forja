@@ -25,7 +25,13 @@ export const FRECUENCIA_ALCOHOL = ['Ocasional (fiestas)', '1-2 veces por semana'
 export const DESDE_CUANDO = ['Menos de 1 año', '1-5 años', '5-10 años', 'Más de 10 años'];
 export const CIGARROS = ['Menos de 5 al día', '5-10 al día', 'Más de 10 al día'];
 export const LUGARES = ['Casa', 'Gimnasio', 'Aire libre'] as const;
-export const EQUIPOS = ['Nada', 'Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas elásticas', 'Barra de dominadas', 'Banco o silla firme', 'TRX o anillas', 'Bicicleta o trotadora', 'Cuerda para saltar'] as const;
+export const EQUIPOS = ['Nada', 'Mancuernas', 'Barra y discos', 'Kettlebell', 'Bandas elásticas', 'Barra de dominadas', 'Banco o silla firme', 'TRX o anillas', 'Máquina multifuncional', 'Bicicleta estática', 'Trotadora', 'Cuerda para saltar'] as const;
+
+/** Equipos guardados con nombres antiguos → nombres actuales. */
+export function normalizarEquipo(lista: string[]): Equipo[] {
+  const salida = lista.flatMap((e) => (e === 'Bicicleta o trotadora' ? ['Bicicleta estática', 'Trotadora'] : [e]));
+  return salida.filter((e): e is Equipo => (EQUIPOS as readonly string[]).includes(e));
+}
 
 export type Nivel = (typeof NIVELES)[number];
 export type Lugar = (typeof LUGARES)[number];

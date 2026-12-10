@@ -21,11 +21,14 @@ const PATRONES: Record<string, Opcion[]> = {
   unilateral: [['bulgaras', 'Mancuernas'], ['step-up', 'Mancuernas'], ['zancada-atras', null]],
   empujeH: [['press-mancuernas', 'Mancuernas'], ['press-banca', 'Barra y discos'], ['flexiones-inclinadas', null]],
   empujeV: [['press-hombro-mancuernas', 'Mancuernas'], ['press-militar', 'Barra y discos'], ['flexiones', null]],
-  tiron: [['jalon-pecho', 'Gimnasio'], ['remo-mancuerna', 'Mancuernas'], ['remo-trx', 'TRX o anillas'], ['remo-invertido', 'Barra de dominadas'], ['separacion-banda', 'Bandas elásticas'], ['superman', null]],
-  tiron2: [['remo-polea', 'Gimnasio'], ['remo-mancuerna', 'Mancuernas'], ['remo-trx', 'TRX o anillas'], ['remo-invertido', null]],
+  tiron: [['jalon-pecho', 'Gimnasio'], ['jalon-pecho', 'Máquina multifuncional'], ['remo-mancuerna', 'Mancuernas'], ['remo-trx', 'TRX o anillas'], ['remo-invertido', 'Barra de dominadas'], ['separacion-banda', 'Bandas elásticas'], ['superman', null]],
+  tiron2: [['remo-polea', 'Gimnasio'], ['remo-polea', 'Máquina multifuncional'], ['remo-mancuerna', 'Mancuernas'], ['remo-trx', 'TRX o anillas'], ['remo-invertido', null]],
+  // Máquina multifuncional de casa (polea alta/baja, extensión y curl de piernas).
+  cuadMaquina: [['extension-cuadriceps', 'Máquina multifuncional']],
+  femoralMaquina: [['curl-femoral', 'Máquina multifuncional']],
   core: [['plancha', null]],
   core2: [['bicho-muerto', null]],
-  brazos: [['curl-mancuernas', 'Mancuernas'], ['fondos-silla', 'Banco o silla firme'], ['fondos-silla', null]],
+  brazos: [['curl-mancuernas', 'Mancuernas'], ['curl-polea', 'Máquina multifuncional'], ['fondos-silla', 'Banco o silla firme'], ['fondos-silla', null]],
   potencia: [['plio-cmj', null]],
   potencia2: [['swing-kettlebell', 'Kettlebell'], ['plio-salto-largo', null]],
 };
@@ -91,6 +94,8 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
     return l.filter((x): x is NonNullable<typeof x> => !!x && !vistos.has(x.ejercicioId) && !!vistos.add(x.ejercicioId))
       .map((x) => ({ ...x, reps: tiempo(x.ejercicioId) ?? x.reps }));
   };
+  // En casa con máquina multifuncional se suma un ejercicio de pierna en la máquina (en el gimnasio ya hay prensa).
+  const maquina = o.lugar !== 'Gimnasio' && o.equipo.includes('Máquina multifuncional');
   const lugar = o.lugar === 'Gimnasio' ? 'gimnasio' : o.lugar === 'Casa' ? 'casa' : 'aire libre';
   const pre = c.previos.map((p) => ej(p, 3, '5', false));
   const ajusteC = o.cuerpo ? AJUSTE_CUERPO[o.cuerpo] : undefined;
@@ -104,14 +109,19 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
   const nota = `Principiante · ${o.objetivo} · ${lugar}${o.nivel ? ` · nivel ${o.nivel.toLowerCase()}` : ''}${o.cuerpo ? ` · ${o.cuerpo.toLowerCase()}` : ''}. ${c.nota}${extras ? ` ${extras}` : ''} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
 
   const A: Rutina = { id: nuevoId(), nombre: `Inicio A · cuerpo completo (${lugar})`, nota,
-    ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2, c.reps, false)), ej('core', 2, c.reps, false)]), ...cardio] };
+    ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('cuadMaquina', 2, c.reps, false)] : []), ej('core', 2, c.reps, false)]), ...cardio] };
   const B: Rutina = { id: nuevoId(), nombre: `Inicio B · cuerpo completo (${lugar})`, nota,
-    ejercicios: [...limpiar([...c.previos.length ? [ej('potencia2', 3, '5', false)] : [], ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2, c.reps, false)), ej('core2', 2, c.reps, false)]), ...cardio] };
+    ejercicios: [...limpiar([...c.previos.length ? [ej('potencia2', 3, '5', false)] : [], ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('femoralMaquina', 2, c.reps, false)] : []), ej('core2', 2, c.reps, false)]), ...cardio] };
   const lista = [A, B];
   if (o.dias >= 4) {
-    const cardioC = o.lugar === 'Casa' && !o.equipo.includes('Bicicleta o trotadora') ? 'aer-circuito' : 'aer-continuo-z2';
-    lista.push({ id: nuevoId(), nombre: `Inicio C · resistencia aeróbica (${lugar})`, nota: 'Día de resistencia aeróbica suave (zona 2): debes poder conversar.',
-      ejercicios: [{ ejercicioId: cardioC, series: 1, reps: cardioC === 'aer-circuito' ? '3 rondas' : `${Math.min(45, Math.max(20, o.minutos - 10))} min` }, { ejercicioId: 'plancha-lateral', series: 2, reps: '20-30 s' }] });
+    // Día aeróbico: en la trotadora o la bicicleta si las tiene (o en el gimnasio); si no, circuito en casa o continuo al aire libre.
+    const conTrotadora = o.equipo.includes('Trotadora');
+    const conBici = o.equipo.includes('Bicicleta estática');
+    const cardioC = o.lugar === 'Gimnasio' || conTrotadora ? 'cinta' : conBici ? 'bicicleta' : o.lugar === 'Casa' ? 'aer-circuito' : 'aer-continuo-z2';
+    const min = `${Math.min(45, Math.max(20, o.minutos - 10))} min`;
+    const otraMaquina = conTrotadora && conBici ? ' Puedes alternar: un día trotadora y otro bicicleta.' : '';
+    lista.push({ id: nuevoId(), nombre: `Inicio C · resistencia aeróbica (${lugar})`, nota: `Día de resistencia aeróbica suave (zona 2): debes poder conversar.${otraMaquina}`,
+      ejercicios: [{ ejercicioId: cardioC, series: 1, reps: cardioC === 'aer-circuito' ? '3 rondas' : min }, { ejercicioId: 'plancha-lateral', series: 2, reps: '20-30 s' }] });
   }
   return lista;
 }
