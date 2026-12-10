@@ -108,22 +108,42 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
   const extras = [o.nivel && AJUSTE_NIVEL[o.nivel].nota, ajusteC?.nota].filter(Boolean).join(' ');
   const nota = `Principiante · ${o.objetivo} · ${lugar}${o.nivel ? ` · nivel ${o.nivel.toLowerCase()}` : ''}${o.cuerpo ? ` · ${o.cuerpo.toLowerCase()}` : ''}. ${c.nota}${extras ? ` ${extras}` : ''} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
 
-  const A: Rutina = { id: nuevoId(), nombre: `Inicio A · cuerpo completo (${lugar})`, nota,
-    ejercicios: [...limpiar([...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('cuadMaquina', 2, c.reps, false)] : []), ej('core', 2, c.reps, false)]), ...cardio] };
-  const B: Rutina = { id: nuevoId(), nombre: `Inicio B · cuerpo completo (${lugar})`, nota,
-    ejercicios: [...limpiar([...c.previos.length ? [ej('potencia2', 3, '5', false)] : [], ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('femoralMaquina', 2, c.reps, false)] : []), ej('core2', 2, c.reps, false)]), ...cardio] };
-  const lista = [A, B];
-  if (o.dias >= 4) {
-    // Día aeróbico: en la trotadora o la bicicleta si las tiene (o en el gimnasio); si no, circuito en casa o continuo al aire libre.
+  // Una rutina por cada día elegido (pauta NSCA/ACSM para principiantes):
+  //  · 2-3 días: cuerpo completo (A, B y C) con al menos 1 día de descanso entre sesiones.
+  //  · 4 días: torso / pierna dos veces (cada músculo se entrena 2 veces por semana y descansa 48-72 h).
+  //  · 5 días: torso / pierna dos veces + 1 día de resistencia aeróbica suave.
+  const rutina = (nombre: string, l: (ReturnType<typeof ej>)[], conCardio = true): Rutina =>
+    ({ id: nuevoId(), nombre: `${nombre} (${lugar})`, nota, ejercicios: [...limpiar(l), ...(conCardio ? cardio : [])] });
+  const potencia = c.previos.length ? [ej('potencia2', 3, '5', false)] : [];
+
+  const A = rutina('Inicio A · cuerpo completo',
+    [...pre, ej(rodilla), ej('empujeH'), ej('tiron'), ...c.extrasA.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('cuadMaquina', 2, c.reps, false)] : []), ej('core', 2, c.reps, false)]);
+  const B = rutina('Inicio B · cuerpo completo',
+    [...potencia, ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('femoralMaquina', 2, c.reps, false)] : []), ej('core2', 2, c.reps, false)]);
+  const C = rutina('Inicio C · cuerpo completo',
+    [...pre, ej('unilateral'), ej('empujeH'), ej('tiron2'), ej('cadera', c.series, c.reps, false), ej('brazos', 2, c.reps, false), ej('core', 2, c.reps, false)]);
+
+  const torsoA = rutina('Inicio · Torso A', [ej('empujeH'), ej('tiron'), ej('empujeV'), ej('tiron2', 2, c.reps, false), ej('brazos', 2, c.reps, false), ej('core', 2, c.reps, false)]);
+  const piernaA = rutina('Inicio · Pierna A', [...pre, ej(rodilla), ej('cadera'), ej('unilateral', 2, c.reps, false), ...(maquina ? [ej('cuadMaquina', 2, c.reps, false)] : []), ej('core2', 2, c.reps, false)]);
+  const torsoB = rutina('Inicio · Torso B', [ej('empujeV'), ej('tiron2'), ej('empujeH'), ej('tiron', 2, c.reps, false), ej('brazos', 2, c.reps, false), ej('core2', 2, c.reps, false)]);
+  const piernaB = rutina('Inicio · Pierna B', [...potencia, ej('cadera'), ej(rodilla), ej('unilateral', 2, c.reps, false), ...(maquina ? [ej('femoralMaquina', 2, c.reps, false)] : []), ej('core', 2, c.reps, false)]);
+
+  // Día aeróbico: en la trotadora o la bicicleta si las tiene (o en el gimnasio); si no, circuito en casa o continuo al aire libre.
+  const aerobico = () => {
     const conTrotadora = o.equipo.includes('Trotadora');
     const conBici = o.equipo.includes('Bicicleta estática');
     const cardioC = o.lugar === 'Gimnasio' || conTrotadora ? 'cinta' : conBici ? 'bicicleta' : o.lugar === 'Casa' ? 'aer-circuito' : 'aer-continuo-z2';
     const min = `${Math.min(45, Math.max(20, o.minutos - 10))} min`;
     const otraMaquina = conTrotadora && conBici ? ' Puedes alternar: un día trotadora y otro bicicleta.' : '';
-    lista.push({ id: nuevoId(), nombre: `Inicio C · resistencia aeróbica (${lugar})`, nota: `Día de resistencia aeróbica suave (zona 2): debes poder conversar.${otraMaquina}`,
-      ejercicios: [{ ejercicioId: cardioC, series: 1, reps: cardioC === 'aer-circuito' ? '3 rondas' : min }, { ejercicioId: 'plancha-lateral', series: 2, reps: '20-30 s' }] });
-  }
-  return lista;
+    return { id: nuevoId(), nombre: `Inicio · resistencia aeróbica (${lugar})`, nota: `Día de resistencia aeróbica suave (zona 2): debes poder conversar.${otraMaquina}`,
+      ejercicios: [{ ejercicioId: cardioC, series: 1, reps: cardioC === 'aer-circuito' ? '3 rondas' : min }, { ejercicioId: 'plancha-lateral', series: 2, reps: '20-30 s' }] } as Rutina;
+  };
+
+  // El orden de la lista es el orden de los días de la semana.
+  if (o.dias <= 2) return [A, B];
+  if (o.dias === 3) return [A, B, C];
+  if (o.dias === 4) return [torsoA, piernaA, torsoB, piernaB];
+  return [torsoA, piernaA, aerobico(), torsoB, piernaB];
 }
 
 /** Días de la semana (0 = lunes) para cada cantidad de días. */
@@ -131,13 +151,11 @@ const REPARTO: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3
 
 /** Macrociclo de inicio de 8 semanas: 2 mesociclos de acumulación con descarga, volumen e RPE que suben de a poco. */
 export function planInicio(rutinas: Rutina[], dias: number, objetivo: Objetivo): Macrociclo {
-  const [A, B, C] = rutinas;
-  const orden = [A, B, ...(C ? [C] : [])];
   const reparto = REPARTO[dias] ?? REPARTO[3];
-  const semana = (i: number) => {
+  // Hay una rutina por cada día de entrenamiento: el día k de la semana lleva la rutina k.
+  const semana = (_i: number) => {
     const d: (string | null)[] = [null, null, null, null, null, null, null];
-    // Con 3 días se alterna A-B-A / B-A-B; con 4-5 días entra C.
-    reparto.forEach((dia, k) => { d[dia] = orden[(k + (C ? 0 : i)) % orden.length].id; });
+    reparto.forEach((dia, k) => { d[dia] = rutinas[k % rutinas.length].id; });
     return d;
   };
   const lunes = new Date(); lunes.setHours(0, 0, 0, 0); lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7) + 7);
