@@ -131,7 +131,7 @@ async function importar2(d: Paquete2) {
         microciclos: micros.map(([t, vol, rpe, dias]) => ({ id: nuevoId(), tipo: TIPOS_MICRO[t]?.id ?? 'Carga', volumen: vol, rpe, dias: dias.map((i) => (i >= 0 ? ids[i] ?? null : null)) })),
       })),
     });
-    return `Se importó el plan "${n}" con ${d.r.length} rutinas. Lo verás en Plan.`;
+    return `Se importó el plan "${n}" con ${d.r.length} rutinas. Lo verás en Inicio.`;
   }
   return `Se importó la rutina "${d.r[0]?.[0] ?? ''}".`;
 }

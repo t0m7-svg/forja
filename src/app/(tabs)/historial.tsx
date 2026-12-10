@@ -33,7 +33,7 @@ export default function Historial() {
   async function cargarPrueba() {
     const n = await cargarDemo();
     recargar();
-    avisar('Plan de prueba cargado', `Se agregaron ${n} entrenamientos tuyos de ejemplo (4 semanas), 3 rutinas, 2 atletas con su grupo y un macrociclo de fuerza (pestaña Plan). Puedes borrarlos al final del Historial.`);
+    avisar('Plan de prueba cargado', `Se agregaron ${n} entrenamientos tuyos de ejemplo (4 semanas), 3 rutinas, 2 atletas con su grupo y un macrociclo de fuerza (pestaña Inicio). Puedes borrarlos al final del Historial.`);
   }
   async function borrarPrueba() {
     const ok = await confirmar('Borrar datos de prueba', 'Se borran solo los entrenamientos, rutinas, atletas y planes de ejemplo. Tus datos reales no se tocan.', 'Borrar');

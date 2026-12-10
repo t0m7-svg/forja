@@ -17,6 +17,7 @@ import { importar as importarCodigo, tieneCodigo } from '@/lib/compartir';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
+import { useBarraPestanas } from '@/lib/barraPestanas';
 import { C, centrado } from '@/lib/estilo';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
 import { colorMeso, desdePlantilla, hoyToca, personasDe, PLANTILLAS, semanaActual, semanas } from '@/lib/periodizacion';
@@ -108,13 +109,14 @@ export default function Plan() {
 
   // ---------- Modo "Solo hoy" ----------
   const navegacion = useNavigation();
+  const { barra } = useBarraPestanas();
   useEffect(() => {
     AsyncStorage.getItem(K_SOLO_HOY).then((v) => { setSiempreHoy(v === '1'); if (v === '1') setSoloHoy(true); });
   }, []);
   useEffect(() => {
     // En modo "Solo hoy" se esconden las pestañas y el título: solo queda lo de hoy.
-    navegacion.setOptions({ tabBarStyle: soloHoy ? { display: 'none' } : { backgroundColor: '#000000', borderTopColor: C.linea }, headerShown: !soloHoy });
-  }, [soloHoy, navegacion]);
+    navegacion.setOptions({ tabBarStyle: soloHoy ? { display: 'none' } : barra, headerShown: !soloHoy });
+  }, [soloHoy, navegacion, barra]);
 
   // Borrar una rutina directo desde la lista (sin abrirla). Se quita de la pantalla al tiro.
   async function borrarRapido(r: Rutina) {
@@ -169,7 +171,7 @@ export default function Plan() {
           <View style={s.avisoCab}>
             <Ionicons name="clipboard-outline" size={22} color={C.turquesa} />
             <Text style={s.avisoTxt}>
-              Si estás iniciando en el mundo del ejercicio y la actividad física, responde esta encuesta en el apartado de <Text style={{ fontWeight: '800', color: C.tinta }}>Perfil</Text>.
+              Si estás iniciando en el mundo del ejercicio y la actividad física, responde esta encuesta.
             </Text>
           </View>
           <View style={s.avisoBotones}>
@@ -181,8 +183,8 @@ export default function Plan() {
               }}>
               <Text style={s.ignorar}>Ya entreno, quitar</Text>
             </Pressable>
-            <Pressable style={s.si} onPress={() => router.push('/perfil')}>
-              <Text style={s.siTxt}>Ir a Perfil</Text>
+            <Pressable style={s.si} onPress={() => router.push('/guia')}>
+              <Text style={s.siTxt}>Responder encuesta</Text>
             </Pressable>
           </View>
         </View>
@@ -206,7 +208,7 @@ export default function Plan() {
       </Pressable>
       <Pressable onPress={cambiarSiempre} hitSlop={6}>
         <Text style={s.siempre}>
-          Al abrir la app: <Text style={{ color: C.acentoClaro, fontWeight: '700' }}>{siempreHoy ? 'modo Solo hoy' : 'Plan completo'}</Text> (toca para cambiar)
+          Al abrir la app: <Text style={{ color: C.acentoClaro, fontWeight: '700' }}>{siempreHoy ? 'modo Solo hoy' : 'Inicio completo'}</Text> (toca para cambiar)
         </Text>
       </Pressable>
 

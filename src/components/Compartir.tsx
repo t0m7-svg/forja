@@ -25,7 +25,7 @@ export function CompartirModal({ datos, onCerrar }: { datos: Compartible | null;
               <View style={s.qr}>
                 <QRCode value={datos!.codigo} size={250} ecl="L" backgroundColor="#ffffff" color="#000000" />
               </View>
-              <Text style={s.nota}>En persona: tu alumno abre Forja → Plan → <Text style={s.b}>Importar</Text> → <Text style={s.b}>Escanear QR</Text>.</Text>
+              <Text style={s.nota}>En persona: tu alumno abre Forja → Inicio → <Text style={s.b}>Importar</Text> → <Text style={s.b}>Escanear QR</Text>.</Text>
             </>
           ) : (
             <Text style={s.nota}>Este plan es muy grande para un QR. Envíalo por mensaje: tu alumno solo copia el mensaje y abre Forja.</Text>

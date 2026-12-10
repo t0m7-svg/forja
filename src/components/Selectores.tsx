@@ -29,7 +29,7 @@ export function SelectorRutina({ visible, rutinas, titulo = 'Elige la rutina', l
                 <Text style={s.txt}>{r.nombre}</Text>
               </Pressable>
             ))}
-            {rutinas.length === 0 && <Text style={s.nota}>Aún no tienes rutinas. Créalas en la pestaña Plan, sección Rutinas.</Text>}
+            {rutinas.length === 0 && <Text style={s.nota}>Aún no tienes rutinas. Créalas en la pestaña Inicio, sección Rutinas.</Text>}
           </ScrollView>
         </Pressable>
       </Pressable>
