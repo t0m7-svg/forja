@@ -5,7 +5,7 @@ import { C } from '@/lib/estilo';
 
 // Dirección del último APK. Mientras sea null, el botón no se muestra.
 // (GitHub entrega siempre el más nuevo con "releases/latest/download/<nombre>").
-export const APK_URL: string | null = null;
+export const APK_URL: string | null = 'https://github.com/t0m7-svg/forja/releases/latest/download/forja.apk';
 
 // Botón para bajar la app de Android. Solo aparece en la versión web
 // (en la app instalada no tiene sentido).
