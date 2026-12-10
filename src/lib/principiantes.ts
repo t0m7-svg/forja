@@ -100,12 +100,18 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
   const pre = c.previos.map((p) => ej(p, 3, '5', false));
   const ajusteC = o.cuerpo ? AJUSTE_CUERPO[o.cuerpo] : undefined;
   // Sedentario: el aeróbico intenso se cambia por caminata. Ectomorfo: solo se deja el aeróbico si el objetivo es salud.
+  const sedentario = o.nivel === 'Sedentario';
   let cardioDef = c.cardio ?? ajusteC?.cardioExtra;
-  if (cardioDef && o.nivel === 'Sedentario' && /hiit|intervalos|tabata|sprint/.test(cardioDef[0])) cardioDef = ['aer-caminata', '20 min'];
   if (ajusteC?.sinCardio && o.objetivo !== 'Salud general') cardioDef = undefined;
+  // Sedentario: primero adaptar el cuerpo. Sin trabajo aeróbico exigente las primeras semanas
+  // (ni HIIT, ni intervalos, ni el bloque extra de endomorfo): solo fuerza básica y movilidad.
+  if (sedentario) cardioDef = undefined;
   const cardio = cardioDef ? [{ ejercicioId: cardioDef[0], series: 1, reps: cardioDef[1] }] : [];
   const rodilla = o.objetivo === 'Aumentar fuerza' ? 'rodillaFuerza' : 'rodilla';
-  const extras = [o.nivel && AJUSTE_NIVEL[o.nivel].nota, ajusteC?.nota].filter(Boolean).join(' ');
+  const notaCuerpo = sedentario && o.cuerpo === 'Endomorfo'
+    ? 'Tipo de cuerpo endomorfo: el aeróbico extra se suma cuando tu cuerpo se adapte (desde la semana 5); por ahora la prioridad es la fuerza y el hábito.'
+    : ajusteC?.nota;
+  const extras = [o.nivel && AJUSTE_NIVEL[o.nivel].nota, notaCuerpo, sedentario ? 'Desde la semana 5, si te sientes bien, suma 10-15 min de caminata rápida al final.' : ''].filter(Boolean).join(' ');
   const nota = `Principiante · ${o.objetivo} · ${lugar}${o.nivel ? ` · nivel ${o.nivel.toLowerCase()}` : ''}${o.cuerpo ? ` · ${o.cuerpo.toLowerCase()}` : ''}. ${c.nota}${extras ? ` ${extras}` : ''} Antes de empezar haz 5-10 min de calentamiento y movilidad articular.`;
 
   // Una rutina por cada día elegido (pauta NSCA/ACSM para principiantes):
@@ -121,7 +127,7 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
   const B = rutina('Inicio B · cuerpo completo',
     [...potencia, ej('cadera'), ej('empujeV'), ej('tiron2'), ...c.extrasB.map((x) => ej(x, 2, c.reps, false)), ...(maquina ? [ej('femoralMaquina', 2, c.reps, false)] : []), ej('core2', 2, c.reps, false)]);
   const C = rutina('Inicio C · cuerpo completo',
-    [...pre, ej('unilateral'), ej('empujeH'), ej('tiron2'), ej('cadera', c.series, c.reps, false), ej('brazos', 2, c.reps, false), ej('core', 2, c.reps, false)]);
+    [...pre, ej('unilateral'), ej('empujeH'), ej('tiron2'), ej('cadera', c.series - (sedentario ? 1 : 0), c.reps, false), ej('brazos', 2, c.reps, false), ej('core', 2, c.reps, false)]);
 
   const torsoA = rutina('Inicio · Torso A', [ej('empujeH'), ej('tiron'), ej('empujeV'), ej('tiron2', 2, c.reps, false), ej('brazos', 2, c.reps, false), ej('core', 2, c.reps, false)]);
   const piernaA = rutina('Inicio · Pierna A', [...pre, ej(rodilla), ej('cadera'), ej('unilateral', 2, c.reps, false), ...(maquina ? [ej('cuadMaquina', 2, c.reps, false)] : []), ej('core2', 2, c.reps, false)]);
@@ -139,7 +145,20 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
       ejercicios: [{ ejercicioId: cardioC, series: 1, reps: cardioC === 'aer-circuito' ? '3 rondas' : min }, { ejercicioId: 'plancha-lateral', series: 2, reps: '20-30 s' }] } as Rutina;
   };
 
+  // Día de recuperación activa (para sedentarios que eligen 4-5 días): movilidad y caminata suave, sin exigencia.
+  const recuperacion = (n: number): Rutina => ({
+    id: nuevoId(), nombre: `Inicio · movilidad y recuperación${n > 1 ? ` ${n}` : ''} (${lugar})`,
+    nota: 'Día suave para que el cuerpo se adapte: movilidad articular y, si quieres, una caminata a paso cómodo (puedes conversar sin esfuerzo). Nada de cansarse.',
+    ejercicios: [
+      ...['mov-cuello', 'mov-hombros-circulos', 'mov-gato-camello', 'mov-cadera-circulos', 'mov-rodillas-circulos', 'mov-tobillos-circulos'].map((id) => ({ ejercicioId: id, series: 1, reps: '8-10' })),
+      { ejercicioId: 'aer-caminata', series: 1, reps: '10-15 min suave' },
+    ],
+  });
+
   // El orden de la lista es el orden de los días de la semana.
+  // Sedentario: máximo 3 días de fuerza (cuerpo completo, con descanso entre medio); los otros días son de recuperación activa.
+  if (sedentario && o.dias === 4) return [A, B, C, recuperacion(1)];
+  if (sedentario && o.dias >= 5) return [A, recuperacion(1), B, recuperacion(2), C];
   if (o.dias <= 2) return [A, B];
   if (o.dias === 3) return [A, B, C];
   if (o.dias === 4) return [torsoA, piernaA, torsoB, piernaB];
@@ -147,7 +166,7 @@ export function generarRutinas(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Ob
 }
 
 /** Días de la semana (0 = lunes) para cada cantidad de días. */
-const REPARTO: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] };
+const REPARTO: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 2, 4, 5], 5: [0, 1, 2, 3, 4] };
 
 /** Macrociclo de inicio de 8 semanas: 2 mesociclos de acumulación con descarga, volumen e RPE que suben de a poco. */
 export function planInicio(rutinas: Rutina[], dias: number, objetivo: Objetivo): Macrociclo {
@@ -170,4 +189,27 @@ export function planInicio(rutinas: Rutina[], dias: number, objetivo: Objetivo):
       m('Progresión', 'Subir cargas de a poco, RPE 7-8', [['Carga', 90, 7], ['Carga', 100, 7.5], ['Choque', 105, 8], ['Descarga', 60, 6]], 4),
     ],
   };
+}
+
+/** Lista en palabras simples de cómo se adaptó la propuesta a la persona. */
+export function explicarAdaptacion(o: { lugar: Lugar; equipo: Equipo[]; objetivo: Objetivo; dias: number; minutos: number; nivel?: Nivel; cuerpo?: Somatotipo }): string[] {
+  const l: string[] = [];
+  const sedentario = o.nivel === 'Sedentario';
+  if (o.lugar !== 'Gimnasio') {
+    const eq = o.equipo.filter((e) => e !== 'Nada');
+    l.push(eq.length ? `Ejercicios elegidos según lo que tienes: ${eq.join(', ').toLowerCase()}.` : 'Solo con tu peso corporal (no tienes equipo).');
+  }
+  if (o.equipo.includes('Máquina multifuncional') && o.lugar !== 'Gimnasio') l.push('Con la máquina multifuncional se suman jalón y remo en polea, y extensión y curl de piernas.');
+  if (sedentario) {
+    l.push('Nivel sedentario: una serie menos en los ejercicios principales y esfuerzo suave (RPE 5-6) las primeras semanas.');
+    l.push('Sin exigencias aeróbicas (nada de HIIT ni intervalos) hasta que el cuerpo se adapte; desde la semana 5 se puede sumar caminata rápida.');
+    if (o.dias >= 4) l.push(`Eliges ${o.dias} días: 3 son de fuerza (cuerpo completo, con un día de por medio) y ${o.dias - 3} de movilidad y recuperación activa.`);
+  } else if (o.nivel === 'Avanzado') l.push('Ya tienes buena base física: una serie extra en los ejercicios principales.');
+  if (!sedentario && o.dias === 4) l.push('4 días: torso y pierna por separado, cada músculo 2 veces por semana.');
+  if (!sedentario && o.dias === 5) l.push('5 días: torso y pierna 2 veces + 1 día de resistencia aeróbica suave.');
+  if (o.dias <= 3 && !(sedentario && o.dias >= 4)) l.push(`${o.dias} días: rutinas de cuerpo completo, con al menos un día de descanso entre ellas.`);
+  if (o.cuerpo === 'Endomorfo') l.push(sedentario ? 'Endomorfo: el aeróbico extra queda para después de la adaptación.' : 'Endomorfo: descansos más cortos y un bloque aeróbico al final.');
+  if (o.cuerpo === 'Ectomorfo') l.push('Ectomorfo: menos cardio y descansos más largos para no gastar de más.');
+  if (o.minutos <= 30) l.push(`Sesiones de ${o.minutos} min: una serie menos para que te alcance el tiempo.`);
+  return l;
 }

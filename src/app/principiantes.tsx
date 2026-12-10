@@ -7,7 +7,7 @@ import { Boton } from '@/components/ui';
 import { atletas as atletasDB, guardarRutina, leerEjercicios, planes } from '@/lib/almacen';
 import { DIAS_SEMANA, type Equipo, EQUIPOS, normalizarEquipo, type Lugar, LUGARES, MINUTOS, type Nivel, NIVELES, TEXTO_NIVEL } from '@/lib/anamnesis';
 import { C, centrado } from '@/lib/estilo';
-import { generarRutinas, planInicio, type Somatotipo, SOMATOTIPOS, TEXTO_SOMATOTIPO } from '@/lib/principiantes';
+import { explicarAdaptacion, generarRutinas, planInicio, type Somatotipo, SOMATOTIPOS, TEXTO_SOMATOTIPO } from '@/lib/principiantes';
 import { type Ejercicio, type Objetivo, OBJETIVOS } from '@/lib/tipos';
 
 // Rutinas predeterminadas para principiantes según lugar, equipamiento y objetivo.
@@ -90,6 +90,12 @@ export default function Principiantes() {
         <Chips opciones={MINUTOS} valor={minutos} onCambio={(v) => v && setMinutos(v as number)} etiqueta={(m) => `${m} min`} />
 
         <Text style={s.seccion}>Tu propuesta</Text>
+        <View style={s.adapt}>
+          <Text style={s.adaptTit}>Adaptada a ti</Text>
+          {explicarAdaptacion({ lugar, equipo, objetivo, dias, minutos, nivel, cuerpo }).map((t) => (
+            <Text key={t} style={s.adaptTxt}>• {t}</Text>
+          ))}
+        </View>
         {rutinas.map((r) => (
           <View key={r.id} style={s.rutina}>
             <Text style={s.nombre}>{r.nombre}</Text>
@@ -124,5 +130,8 @@ const s = StyleSheet.create({
   num: { color: C.turquesa, fontWeight: '800', width: 18 },
   ej: { flex: 1, minWidth: 0, color: C.tinta, fontSize: 14 },
   sr: { color: C.turquesa, fontWeight: '700', fontSize: 14 },
+  adapt: { gap: 4, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.turquesa, backgroundColor: C.panel },
+  adaptTit: { color: C.turquesa, fontSize: 13, fontWeight: '800' },
+  adaptTxt: { color: C.suave, fontSize: 13, lineHeight: 18 },
   nota: { color: C.suave, fontSize: 12, lineHeight: 17, marginTop: 4 },
 });
