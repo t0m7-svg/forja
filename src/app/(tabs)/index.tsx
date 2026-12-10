@@ -24,6 +24,8 @@ import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo,
 
 const K_SOLO_HOY = 'forja.solo-hoy.v1';
 const K_GUIA = 'forja.guia-vista.v1';
+// Recuadro que invita a responder la encuesta del Perfil (se puede quitar para siempre).
+const K_AVISO_ENCUESTA = 'forja.aviso-encuesta.v1';
 
 // Pantalla de inicio: la planificación (macro, meso y microciclos), lo que toca hoy y las rutinas (sesiones).
 export default function Plan() {
@@ -40,6 +42,7 @@ export default function Plan() {
   const [soloHoy, setSoloHoy] = useState(false);
   const [siempreHoy, setSiempreHoy] = useState(false);
   // Mensaje de Forja copiado en el portapapeles (solo Android; en iPhone pedir el portapapeles muestra un aviso cada vez).
+  const [avisoEncuesta, setAvisoEncuesta] = useState(false);
   const [copiado, setCopiado] = useState<string | null>(null);
   const ancho = useWindowDimensions().width >= 700;
 
@@ -55,11 +58,13 @@ export default function Plan() {
     setGrupos(g);
     setEnCurso(c);
     // Guía de inicio: se abre sola UNA vez, la primera vez que se usa la app (sin entrenamientos ni guía hecha).
+    const per = await leerPerfil();
     if (!(await AsyncStorage.getItem(K_GUIA))) {
       await AsyncStorage.setItem(K_GUIA, '1');
-      const per = await leerPerfil();
       if (!per.anamnesis && s.length === 0) router.push('/guia');
     }
+    // El recuadro se ve mientras no hayas respondido la encuesta ni lo hayas quitado.
+    setAvisoEncuesta(!per.anamnesis && (await AsyncStorage.getItem(K_AVISO_ENCUESTA)) !== 'oculto');
   }, []);
   useFocusEffect(useCallback(() => {
     cargar();
@@ -156,6 +161,30 @@ export default function Plan() {
             }}>
             <Text style={s.siTxt}>Importar</Text>
           </Pressable>
+        </View>
+      )}
+
+      {avisoEncuesta && (
+        <View style={s.aviso}>
+          <View style={s.avisoCab}>
+            <Ionicons name="clipboard-outline" size={22} color={C.turquesa} />
+            <Text style={s.avisoTxt}>
+              Si estás iniciando en el mundo del ejercicio y la actividad física, responde esta encuesta en el apartado de <Text style={{ fontWeight: '800', color: C.tinta }}>Perfil</Text>.
+            </Text>
+          </View>
+          <View style={s.avisoBotones}>
+            <Pressable
+              hitSlop={6}
+              onPress={async () => {
+                await AsyncStorage.setItem(K_AVISO_ENCUESTA, 'oculto');
+                setAvisoEncuesta(false);
+              }}>
+              <Text style={s.ignorar}>Ya entreno, quitar</Text>
+            </Pressable>
+            <Pressable style={s.si} onPress={() => router.push('/perfil')}>
+              <Text style={s.siTxt}>Ir a Perfil</Text>
+            </Pressable>
+          </View>
         </View>
       )}
 
@@ -324,6 +353,10 @@ function Fila({ icono, t, d }: { icono: 'planet-outline' | 'albums-outline' | 'c
 }
 
 const s = StyleSheet.create({
+  aviso: { gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
+  avisoCab: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  avisoTxt: { flex: 1, color: C.suave, fontSize: 14, lineHeight: 20 },
+  avisoBotones: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 16 },
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
   enCurso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.acentoSuave, borderWidth: 1, borderColor: C.acento },
   enCursoTit: { color: C.tinta, fontWeight: '700', fontSize: 15 },
