@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GraficoLinea } from '@/components/GraficoLinea';
+import { Opiniones } from '@/components/Opiniones';
 import { Boton, Tarjeta } from '@/components/ui';
 import { guardarPerfil, leerEjercicios, leerPerfil, leerSesiones, PERFIL_VACIO } from '@/lib/almacen';
 import { fmtKg, num } from '@/lib/calculos';
@@ -179,6 +180,8 @@ export default function PantallaPerfil() {
           </Pressable>
         </View>
       ))}
+
+      <Opiniones nombreInicial={p.nombre} />
     </ScrollView>
   );
 }
