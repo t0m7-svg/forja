@@ -24,7 +24,12 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Forja",
+      "shortName": "Forja",
+      "lang": "es",
+      "themeColor": "#0a0b14",
+      "backgroundColor": "#0a0b14"
     },
     "plugins": [
       "expo-router",

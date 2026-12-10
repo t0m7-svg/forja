@@ -256,6 +256,19 @@ e('curl-scott', 'Curl en banco Scott con barra', 'Bíceps', 'Barra',
 // id, nombre, grupo, equipo, músculos principales, secundarios, técnica, descanso (s)
 ```
 
+## Página web automática (Vercel)
+
+Cada vez que se sube un cambio a la rama `main`, Vercel arma la versión web y la publica
+sola en una dirección fija (por ejemplo `https://forja-xxxx.vercel.app`). La configuración
+está en `vercel.json`:
+
+- `installCommand`: instala las librerías (`npm ci`).
+- `buildCommand`: arma la web (`npx expo export -p web`), que queda en la carpeta `dist`.
+- `rewrites`: cualquier dirección (como `/perfil`) abre la app, y la app decide qué pantalla mostrar.
+
+Para conectarlo (una sola vez): entrar a vercel.com → "Continue with GitHub" →
+"Add New… → Project" → importar `t0m7-svg/forja` → "Deploy".
+
 ## Supuestos de esta primera versión
 
 - Peso en **kilos**.
