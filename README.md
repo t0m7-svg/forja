@@ -238,6 +238,23 @@ Está firmado con una clave de prueba, sirve para tu celular pero no para subirl
 | `src/lib/almacen.ts` | Guarda y lee datos en el teléfono |
 | `src/lib/calculos.ts` | Volumen, 1RM estimado, fechas |
 | `src/lib/estilo.ts` | Colores de la app |
+| `src/lib/libro.ts` | Ejercicios agregados a partir del libro de musculación y estiramientos |
+
+## Ejercicios del libro de musculación
+
+`src/lib/libro.ts` agrega los ejercicios del libro de musculación que no estaban en la app
+(los repetidos se saltaron) y la categoría **Estiramientos**. Los nombres, músculos y pasos
+de técnica están escritos con palabras propias, no copiados del libro. Estos ejercicios no
+tienen fotos; el botón de video busca la técnica en YouTube.
+
+Cada ejercicio se crea con la función `e(...)`:
+
+```ts
+e('curl-scott', 'Curl en banco Scott con barra', 'Bíceps', 'Barra',
+  ['Bíceps', 'Braquial'], ['Braquiorradial'],
+  ['Paso 1', 'Paso 2', 'Paso 3'], 75)
+// id, nombre, grupo, equipo, músculos principales, secundarios, técnica, descanso (s)
+```
 
 ## Supuestos de esta primera versión
 

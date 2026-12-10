@@ -4,15 +4,16 @@ import type { Anamnesis } from './anamnesis';
 
 export type Grupo =
   | 'Pecho' | 'Espalda' | 'Hombros' | 'Bíceps' | 'Tríceps'
-  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Halterofilia' | 'Cardio' | 'Calentamiento' | 'Movilidad articular' | 'Otro';
+  | 'Piernas' | 'Glúteos' | 'Abdomen' | 'Cuerpo completo' | 'Halterofilia' | 'Cardio' | 'Calentamiento' | 'Movilidad articular' | 'Estiramientos' | 'Otro';
 
-export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Calentamiento', 'Movilidad articular', 'Otro'];
+export const GRUPOS: Grupo[] = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Abdomen', 'Cuerpo completo', 'Halterofilia', 'Cardio', 'Calentamiento', 'Movilidad articular', 'Estiramientos', 'Otro'];
 
 // Dónde o cómo se entrena. Un ejercicio puede estar en varias categorías.
-export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Movilidad' | 'Pliometría' | 'Resistencia';
-export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' | 'heart' | 'body' }[] = [
+export type Categoria = 'Gimnasio' | 'Casa' | 'Funcional' | 'Halterofilia' | 'Calentamiento' | 'Movilidad' | 'Estiramientos' | 'Pliometría' | 'Resistencia';
+export const CATEGORIAS: { id: Categoria; nombre: string; icono: 'barbell' | 'home' | 'flash' | 'trophy' | 'flame' | 'rocket' | 'heart' | 'body' | 'leaf' }[] = [
   { id: 'Calentamiento', nombre: 'Calentamiento', icono: 'flame' },
   { id: 'Movilidad', nombre: 'Movilidad articular', icono: 'body' },
+  { id: 'Estiramientos', nombre: 'Estiramientos', icono: 'leaf' },
   { id: 'Gimnasio', nombre: 'Gimnasio', icono: 'barbell' },
   { id: 'Casa', nombre: 'Casa', icono: 'home' },
   { id: 'Funcional', nombre: 'Entrenamiento funcional', icono: 'flash' },
