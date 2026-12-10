@@ -349,3 +349,14 @@ Consejo: antes de pedirle un cambio a Claude, sube tus cambios (pasos de arriba)
 npx expo start          # correr en desarrollo
 npx tsc --noEmit        # revisar errores de tipos
 ```
+
+## Rama de prueba: `desarrollo`
+
+Para hacer cambios sin tocar la web pública ni el APK:
+
+- Los cambios nuevos se suben a la rama **`desarrollo`**. Vercel arma una página de prueba solo para esa rama (un link distinto al público).
+- La web pública (`forja-gamma-mauve.vercel.app`) sale de la rama **`main`** y no cambia mientras trabajamos en `desarrollo`.
+- Cuando todo está bien, se "publica": se juntan los cambios de `desarrollo` en `main` (merge) y la web pública se actualiza sola.
+- El APK se genera solo cuando se pide.
+
+En VS Code, para ver la rama de prueba en tu computador: abajo a la izquierda haz clic en el nombre de la rama (`main`) y elige `origin/desarrollo`. Para volver, elige `main`.
