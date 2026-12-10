@@ -13,15 +13,16 @@ import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { SelectorRPE } from '@/components/SelectorRPE';
 import { Boton } from '@/components/ui';
 import {
-  atletas as atletasDB, borrarEnCurso, type DescansoEjercicio, guardarDescansoEjercicio, guardarEnCurso, leerDescansos, guardarPreguntarRpe, guardarSesion, leerEjercicios,
+  atletas as atletasDB, grupos as gruposDB, planes as planesDB, borrarEnCurso, type DescansoEjercicio, guardarDescansoEjercicio, guardarEnCurso, leerDescansos, guardarPreguntarRpe, guardarSesion, leerEjercicios,
   leerEnCurso, leerPreguntarRpe, leerSesiones, nuevoId,
 } from '@/lib/almacen';
 import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
+import { contextoPlan, RPE_SIN_PLAN, sugerirSerie, textoSemana } from '@/lib/progresion';
 import { colorRpe, fmtRpe } from '@/lib/rpe';
 import { sesionesDe } from '@/lib/iniciar';
-import type { Atleta, EjercicioEnCurso, EntrenamientoEnCurso, Ejercicio, Serie, Sesion } from '@/lib/tipos';
+import type { Atleta, EjercicioEnCurso, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Serie, Sesion } from '@/lib/tipos';
 
 export default function PantallaEntrenar() {
   const [ent, setEnt] = useState<EntrenamientoEnCurso | null>(null);
@@ -44,10 +45,14 @@ export default function PantallaEntrenar() {
   const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [elegirAtleta, setElegirAtleta] = useState(false);
   const [herramientas, setHerramientas] = useState(false);
+  const [planes, setPlanes] = useState<Macrociclo[]>([]);
+  const [grupos, setGrupos] = useState<GrupoAtletas[]>([]);
 
   useEffect(() => {
     (async () => {
-      const [e, ej, h, p, a, d] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe(), atletasDB.leer(), leerDescansos()]);
+      const [e, ej, h, p, a, d, pl, g] = await Promise.all([leerEnCurso(), leerEjercicios(), leerSesiones(), leerPreguntarRpe(), atletasDB.leer(), leerDescansos(), planesDB.leer(), gruposDB.leer()]);
+      setPlanes(pl);
+      setGrupos(g);
       setPreguntarRpe(p);
       setPrefDescanso(d);
       setAtletas(a);
@@ -106,7 +111,8 @@ export default function PantallaEntrenar() {
     const carga = (x: EjercicioEnCurso, si: number) => {
       const z = x.series[si];
       const ant = ultimasSeries(hist, x.ejercicioId)[si];
-      const kg = z?.kg || (ant ? String(ant.kg) : '');
+      const sug = sugerido(x, si);
+      const kg = z?.kg || (sug ? String(sug.kg).replace('.', ',') : ant ? String(ant.kg) : '');
       const reps = z?.reps || (ant ? String(ant.reps) : '');
       return kg && num(kg) > 0 ? `${kg} kg × ${reps || '?'}` : reps ? `${reps} reps` : undefined;
     };
@@ -124,6 +130,13 @@ export default function PantallaEntrenar() {
 
   // Historial del atleta que se está mostrando (para la columna Anterior).
   const hist = sesionesDe(historial, ent?.atletaId);
+  // Progresión de cargas: qué semana del plan toca y cuántos kg se sugieren en cada serie.
+  const semanaPlan = ent ? contextoPlan(planes, grupos, ent.atletaId, ent.rutinaId) : null;
+  const rpeObjetivo = semanaPlan?.rpe ?? RPE_SIN_PLAN;
+  const sugerido = (x: EjercicioEnCurso, si: number) => {
+    const ants = ultimasSeries(hist, x.ejercicioId);
+    return sugerirSerie(ants[si] ?? ants[ants.length - 1], rpeObjetivo, x.meta, semanaPlan?.tipo === 'Descarga' || semanaPlan?.tipo === 'Recuperación');
+  };
   const nombreAtleta = (id?: string) => (id ? atletas.find((a) => a.id === id)?.nombre ?? 'Atleta' : 'Yo');
   // Todos los que entrenan juntos, en orden fijo (Yo primero, después por nombre).
   const participantes = ent
@@ -193,9 +206,10 @@ export default function PantallaEntrenar() {
     const marcando = !original.hecha;
     // Si dejaste un campo vacío, se usa lo que hiciste la vez anterior (el texto gris).
     const ant = ultimasSeries(hist, ent!.ejercicios[ei].ejercicioId)[si];
+    const sug = sugerido(ent!.ejercicios[ei], si);
     const serie = {
       ...original,
-      kg: original.kg || (ant ? String(ant.kg).replace('.', ',') : ''),
+      kg: original.kg || (sug ? String(sug.kg).replace('.', ',') : ant ? String(ant.kg).replace('.', ',') : ''),
       reps: original.reps || (ant ? String(ant.reps) : ''),
     };
     if (marcando && num(serie.reps) <= 0) {
@@ -225,6 +239,17 @@ export default function PantallaEntrenar() {
       } else setFinDescanso(null);
       if (preguntarRpe && serie.rpe == null) setRpeSel({ ei, si });
     }
+  }
+
+  function explicarSugerido() {
+    avisar(
+      'Kilos sugeridos',
+      `Se calculan con tu serie de la vez anterior (kg, reps y RPE): con eso se estima tu 1RM de hoy y se busca el peso que te deje ${10 - rpeObjetivo} repeticiones en reserva (RPE ${fmtRpe(rpeObjetivo)}).\n\n`
+      + (semanaPlan
+        ? `El RPE lo marca tu macrociclo: semana ${semanaPlan.semana}, tipo ${semanaPlan.tipo}. En semanas de carga sube; en descarga baja para recuperar.`
+        : 'No tienes un macrociclo activo, así que el objetivo es RPE 8 (exigente, sin llegar al fallo).')
+      + '\n\nAnota el RPE de cada serie para que la sugerencia sea más precisa. Si el número gris te sirve, marca ✓ sin escribir nada y se usa ese peso.',
+    );
   }
 
   function ponerRpe(rpe: number | undefined) {
@@ -408,6 +433,22 @@ export default function PantallaEntrenar() {
                   <Pressable onPress={() => quitarEjercicio(ei)} hitSlop={6}><Ionicons name="trash-outline" size={18} color={C.peligro} /></Pressable>
                 </View>
 
+                {(() => {
+                  const si = Math.max(0, x.series.findIndex((z) => !z.hecha));
+                  const sug = sugerido(x, si);
+                  if (!sug || x.series.every((z) => z.hecha)) return null;
+                  return (
+                    <Pressable onPress={explicarSugerido} style={s.sugerido} hitSlop={4}>
+                      <Ionicons name="trending-up" size={15} color={C.acentoClaro} />
+                      <Text style={s.sugeridoTxt}>
+                        Sugerido hoy <Text style={s.sugeridoNum}>{fmtKg(sug.kg)} kg × {sug.reps}</Text> a RPE {fmtRpe(sug.rpe)}
+                        {semanaPlan ? `\n${textoSemana(semanaPlan)}` : ''}
+                      </Text>
+                      <Ionicons name="help-circle-outline" size={15} color={C.suave} />
+                    </Pressable>
+                  );
+                })()}
+
                 <Pressable onPress={() => setEditarDescanso({ ei })} style={s.descEj} hitSlop={4}>
                   <Ionicons name="timer-outline" size={15} color={C.turquesa} />
                   <Text style={s.descEjTxt}>
@@ -444,8 +485,8 @@ export default function PantallaEntrenar() {
                         value={z.kg}
                         onChangeText={(t) => editarSerie(ei, si, 'kg', t)}
                         keyboardType="decimal-pad"
-                        placeholder={ant ? String(ant.kg) : '0'}
-                        placeholderTextColor={C.linea}
+                        placeholder={sugerido(x, si) ? fmtKg(sugerido(x, si)!.kg) : ant ? String(ant.kg) : '0'}
+                        placeholderTextColor={sugerido(x, si) ? '#6f5a99' : C.linea}
                         selectTextOnFocus
                       />
                       <TextInput
@@ -569,6 +610,9 @@ const s = StyleSheet.create({
   bloque: { backgroundColor: C.panel, borderRadius: 16, padding: 12, gap: 6, borderWidth: 1, borderColor: C.linea },
   ejCab: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 4 },
   ejNombre: { color: C.acentoClaro, fontSize: 17, fontWeight: '700' },
+  sugerido: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: C.acentoSuave, marginBottom: 6 },
+  sugeridoTxt: { flex: 1, color: C.suave, fontSize: 13, lineHeight: 18 },
+  sugeridoNum: { color: C.tinta, fontWeight: '800' },
   meta: { color: C.turquesa, fontSize: 13, fontWeight: '700', marginTop: 2 },
   descEj: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, backgroundColor: C.panel2 },
   descEjTxt: { color: C.suave, fontSize: 12 },
