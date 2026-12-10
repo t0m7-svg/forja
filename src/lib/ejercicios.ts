@@ -294,48 +294,58 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   ...EJERCICIOS_AEROBICOS,
 ];
 
+// Repeticiones por defecto al armar una rutina: 8-12 (rango típico para fuerza e hipertrofia en principiantes e intermedios).
+export const REPS_POR_DEFECTO = '8-12';
+
+/** Reps por defecto de un ejercicio. No aplica a los que se miden en tiempo o rondas, ni a calentamiento y movilidad (descanso 0). */
+export function repsPorDefecto(ej?: { nombre: string; descanso?: number }): string | undefined {
+  if (!ej) return REPS_POR_DEFECTO;
+  if (ej.descanso === 0 || /segundos|minutos|rondas|bloques/i.test(ej.nombre)) return undefined;
+  return REPS_POR_DEFECTO;
+}
+
 // Rutinas de ejemplo que se pueden crear con un toque si no tienes ninguna.
 export const RUTINAS_EJEMPLO = [
   {
     nombre: 'Torso',
     ejercicios: [
-      { ejercicioId: 'press-banca', series: 3 },
-      { ejercicioId: 'remo-barra', series: 3 },
-      { ejercicioId: 'press-hombro-mancuernas', series: 3 },
-      { ejercicioId: 'jalon-pecho', series: 3 },
-      { ejercicioId: 'curl-mancuernas', series: 2 },
-      { ejercicioId: 'extension-triceps-polea', series: 2 },
+      { ejercicioId: 'press-banca', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'remo-barra', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'press-hombro-mancuernas', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'jalon-pecho', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'curl-mancuernas', series: 2, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'extension-triceps-polea', series: 2, reps: REPS_POR_DEFECTO },
     ],
   },
   {
     nombre: 'Pierna',
     ejercicios: [
-      { ejercicioId: 'sentadilla', series: 3 },
-      { ejercicioId: 'peso-muerto-rumano', series: 3 },
-      { ejercicioId: 'prensa', series: 3 },
-      { ejercicioId: 'curl-femoral', series: 3 },
-      { ejercicioId: 'pantorrillas', series: 3 },
+      { ejercicioId: 'sentadilla', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'peso-muerto-rumano', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'prensa', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'curl-femoral', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'pantorrillas', series: 3, reps: REPS_POR_DEFECTO },
     ],
   },
   {
     nombre: 'Cuerpo completo en casa',
     ejercicios: [
-      { ejercicioId: 'sentadilla-libre', series: 3 },
-      { ejercicioId: 'flexiones-inclinadas', series: 3 },
-      { ejercicioId: 'puente-gluteo', series: 3 },
-      { ejercicioId: 'remo-invertido', series: 3 },
-      { ejercicioId: 'zancada-atras', series: 2 },
-      { ejercicioId: 'bicho-muerto', series: 2 },
+      { ejercicioId: 'sentadilla-libre', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'flexiones-inclinadas', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'puente-gluteo', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'remo-invertido', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'zancada-atras', series: 2, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'bicho-muerto', series: 2, reps: REPS_POR_DEFECTO },
     ],
   },
   {
     nombre: 'Funcional',
     ejercicios: [
-      { ejercicioId: 'swing-kettlebell', series: 4 },
-      { ejercicioId: 'sentadilla-goblet', series: 3 },
-      { ejercicioId: 'remo-trx', series: 3 },
+      { ejercicioId: 'swing-kettlebell', series: 4, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'sentadilla-goblet', series: 3, reps: REPS_POR_DEFECTO },
+      { ejercicioId: 'remo-trx', series: 3, reps: REPS_POR_DEFECTO },
       { ejercicioId: 'paseo-granjero', series: 3 },
-      { ejercicioId: 'burpees', series: 3 },
+      { ejercicioId: 'burpees', series: 3, reps: REPS_POR_DEFECTO },
     ],
   },
 ];

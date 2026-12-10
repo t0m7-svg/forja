@@ -7,6 +7,7 @@ import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { Boton } from '@/components/ui';
 import { borrarRutina, guardarRutina, leerEjercicios, leerRutinas, nuevoId } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
+import { repsPorDefecto } from '@/lib/ejercicios';
 import { CompartirModal } from '@/components/Compartir';
 import { type Compartible, prepararRutina } from '@/lib/compartir';
 import { avisar, confirmar } from '@/lib/confirmar';
@@ -130,7 +131,10 @@ export default function EditarRutina() {
         onCerrar={() => setSelector(false)}
         onElegir={(ids) => {
           setSelector(false);
-          setRutina((r) => ({ ...r, ejercicios: [...r.ejercicios, ...ids.map((x) => ({ ejercicioId: x, series: 3 }))] }));
+          setRutina((r) => ({ ...r, ejercicios: [...r.ejercicios, ...ids.map((x) => {
+            const reps = repsPorDefecto(ejercicios.find((e) => e.id === x));
+            return reps ? { ejercicioId: x, series: 3, reps } : { ejercicioId: x, series: 3 };
+          })] }));
         }}
       />
       <CompartirModal datos={compartir} onCerrar={() => setCompartir(null)} />
