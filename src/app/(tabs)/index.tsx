@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -12,13 +13,13 @@ import {
   borrarRutina, leerPerfil, atletas as atletasDB, grupos as gruposDB, guardarRutina, leerEjercicios, leerEnCurso, leerRutinas, leerSesiones, nuevoId,
   planes as planesDB,
 } from '@/lib/almacen';
-import { nombreDe } from '@/lib/calculos';
+import { inicioSemana, nombreDe, volumenSesion } from '@/lib/calculos';
 import { importar as importarCodigo, tieneCodigo } from '@/lib/compartir';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
 import { useBarraPestanas } from '@/lib/barraPestanas';
-import { C, centrado } from '@/lib/estilo';
+import { C, centrado, DEGRADADO } from '@/lib/estilo';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
 import { colorMeso, desdePlantilla, hoyToca, personasDe, PLANTILLAS, semanaActual, semanas } from '@/lib/periodizacion';
 import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
@@ -44,6 +45,7 @@ export default function Plan() {
   const [siempreHoy, setSiempreHoy] = useState(false);
   // Mensaje de Forja copiado en el portapapeles (solo Android; en iPhone pedir el portapapeles muestra un aviso cada vez).
   const [avisoEncuesta, setAvisoEncuesta] = useState(false);
+  const [nombre, setNombre] = useState('');
   const [copiado, setCopiado] = useState<string | null>(null);
   const ancho = useWindowDimensions().width >= 700;
 
@@ -60,6 +62,7 @@ export default function Plan() {
     setEnCurso(c);
     // Guía de inicio: se abre sola UNA vez, la primera vez que se usa la app (sin entrenamientos ni guía hecha).
     const per = await leerPerfil();
+    setNombre(per.nombre?.trim().split(' ')[0] ?? '');
     if (!(await AsyncStorage.getItem(K_GUIA))) {
       await AsyncStorage.setItem(K_GUIA, '1');
       if (!per.anamnesis && s.length === 0) router.push('/guia');
@@ -141,6 +144,11 @@ export default function Plan() {
     return <SoloHoy hoy={hoy} rutinas={rutinas} ejercicios={ejercicios} enCurso={enCurso} onSalir={() => setSoloHoy(false)} />;
   }
 
+  // Datos de la semana (solo tus entrenamientos, no los de tus atletas).
+  const desde = +inicioSemana();
+  const semana = sesiones.filter((x) => !x.atletaId && x.inicio >= desde);
+  const volSemana = semana.reduce((t, x) => t + volumenSesion(x), 0);
+
   return (
     <ScrollView contentContainerStyle={[s.cont, centrado]}>
       {copiado && (
@@ -201,14 +209,30 @@ export default function Plan() {
         </Pressable>
       )}
 
-      <Pressable onPress={activarSoloHoy} style={s.soloHoy}>
-        <Ionicons name="flash" size={20} color="#03201d" />
-        <Text style={s.soloHoyTxt}>Solo hoy</Text>
-        <Text style={s.soloHoySub}>Ver solo la rutina de hoy y registrar rápido</Text>
+      {/* Encabezado: saludo, dos datos de la semana y el botón grande para entrenar hoy */}
+      <View style={s.saludoCaja}>
+        <Text style={s.saludo}>¡Hola{nombre ? `, ${nombre}` : ''}!</Text>
+        <Text style={s.saludoSub}>Cada serie cuenta. Hoy también.</Text>
+      </View>
+      <View style={s.datos}>
+        <View style={s.dato}>
+          <Text style={s.datoEtq}>Esta semana</Text>
+          <Text style={s.datoNum}>{semana.length} <Text style={s.datoUni}>{semana.length === 1 ? 'entreno' : 'entrenos'}</Text></Text>
+        </View>
+        <View style={s.dato}>
+          <Text style={s.datoEtq}>Volumen semanal</Text>
+          <Text style={s.datoNum}>{volSemana >= 1000 ? `${(volSemana / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} t` : `${Math.round(volSemana)} kg`}</Text>
+        </View>
+      </View>
+      <Pressable onPress={activarSoloHoy} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        <LinearGradient colors={DEGRADADO.boton} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.entrenarHoy}>
+          <Ionicons name="flash" size={20} color="#fff" />
+          <Text style={s.entrenarHoyTxt}>Entrenar hoy</Text>
+        </LinearGradient>
       </Pressable>
       <Pressable onPress={cambiarSiempre} hitSlop={6}>
         <Text style={s.siempre}>
-          Al abrir la app: <Text style={{ color: C.acentoClaro, fontWeight: '700' }}>{siempreHoy ? 'modo Solo hoy' : 'Inicio completo'}</Text> (toca para cambiar)
+          Solo la rutina de hoy y registro rápido · Al abrir la app: <Text style={{ color: C.acentoClaro, fontWeight: '700' }}>{siempreHoy ? 'modo Solo hoy' : 'Inicio completo'}</Text>
         </Text>
       </Pressable>
 
@@ -355,6 +379,16 @@ function Fila({ icono, t, d }: { icono: 'planet-outline' | 'albums-outline' | 'c
 }
 
 const s = StyleSheet.create({
+  saludoCaja: { alignItems: 'center', gap: 4, marginTop: 4 },
+  saludo: { color: C.tinta, fontSize: 28, fontWeight: '800' },
+  saludoSub: { color: C.suave, fontSize: 14 },
+  datos: { flexDirection: 'row', gap: 10 },
+  dato: { flex: 1, padding: 14, borderRadius: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea, alignItems: 'center', gap: 4 },
+  datoEtq: { color: C.suave, fontSize: 12, fontWeight: '700' },
+  datoNum: { color: C.tinta, fontSize: 24, fontWeight: '800' },
+  datoUni: { color: C.turquesa, fontSize: 14, fontWeight: '700' },
+  entrenarHoy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16 },
+  entrenarHoyTxt: { color: '#fff', fontSize: 17, fontWeight: '800' },
   aviso: { gap: 12, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   avisoCab: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   avisoTxt: { flex: 1, color: C.suave, fontSize: 14, lineHeight: 20 },
@@ -386,13 +420,13 @@ const s = StyleSheet.create({
   modal: { backgroundColor: C.panel, borderRadius: 18, padding: 18, gap: 10, borderWidth: 1, borderColor: C.linea, width: '100%', maxWidth: 480, alignSelf: 'center' },
   op: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4, borderWidth: 1, borderColor: C.linea },
   soloHoy: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: 14, borderRadius: 16, backgroundColor: C.turquesa },
-  soloHoyTxt: { color: '#03201d', fontSize: 17, fontWeight: '800' },
-  soloHoySub: { color: '#03201d', fontSize: 13, opacity: 0.8, flex: 1, minWidth: 160 },
+  soloHoyTxt: { color: C.sobreTurquesa, fontSize: 17, fontWeight: '800' },
+  soloHoySub: { color: C.sobreTurquesa, fontSize: 13, opacity: 0.8, flex: 1, minWidth: 160 },
   siempre: { color: C.suave, fontSize: 12, textAlign: 'center', marginTop: -4 },
   copiado: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, backgroundColor: C.panel, borderWidth: 1, borderColor: C.turquesa },
   ignorar: { color: C.suave, fontWeight: '700', paddingHorizontal: 6 },
   si: { backgroundColor: C.turquesa, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  siTxt: { color: '#03201d', fontWeight: '800' },
+  siTxt: { color: C.sobreTurquesa, fontWeight: '800' },
   codigo: { backgroundColor: C.panel2, color: C.tinta, borderRadius: 12, padding: 12, minHeight: 140, maxHeight: 260, textAlignVertical: 'top', fontSize: 13, borderWidth: 1, borderColor: C.linea },
   opTit: { color: C.acentoClaro, fontSize: 16, fontWeight: '700' },
 });

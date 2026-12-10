@@ -138,7 +138,7 @@ export default function Guia() {
                   {[false, true].map((v) => (
                     <Pressable key={String(v)} onPress={() => cambiar({ parq: a.parq.map((x, j) => (j === i ? v : x)) })}
                       style={[s.sinoBtn, a.parq[i] === v && (v ? s.si : s.no)]}>
-                      <Text style={[s.sinoTxt, a.parq[i] === v && { color: v ? '#fff' : '#03201d' }]}>{v ? 'Sí' : 'No'}</Text>
+                      <Text style={[s.sinoTxt, a.parq[i] === v && { color: v ? '#fff' : C.sobreTurquesa }]}>{v ? 'Sí' : 'No'}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -207,7 +207,7 @@ function SiNoPregunta({ t, s: sub, v, onCambio, children }: { t: string; s?: str
       <View style={s.sino}>
         {[false, true].map((x) => (
           <Pressable key={String(x)} onPress={() => onCambio(x ? { ...v, si: true } : { si: false })} style={[s.sinoBtn, s.sinoGrande, v.si === x && (x ? s.si : s.no)]}>
-            <Text style={[s.sinoTxt, v.si === x && { color: x ? '#fff' : '#03201d' }]}>{x ? 'Sí' : 'No'}</Text>
+            <Text style={[s.sinoTxt, v.si === x && { color: x ? '#fff' : C.sobreTurquesa }]}>{x ? 'Sí' : 'No'}</Text>
           </Pressable>
         ))}
       </View>

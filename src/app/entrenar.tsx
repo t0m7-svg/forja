@@ -461,7 +461,7 @@ export default function PantallaEntrenar() {
                         <Text style={[s.rpeTxt, { color: colorRpe(z.rpe) ?? C.suave }]}>{z.rpe != null ? fmtRpe(z.rpe) : '–'}</Text>
                       </Pressable>
                       <Pressable onPress={() => marcarSerie(ei, si)} style={[s.cOk, s.ok, z.hecha && s.okOn]} hitSlop={4}>
-                        <Ionicons name="checkmark" size={20} color={z.hecha ? '#03201d' : C.suave} />
+                        <Ionicons name="checkmark" size={20} color={z.hecha ? C.sobreTurquesa : C.suave} />
                       </Pressable>
                     </View>
                   );

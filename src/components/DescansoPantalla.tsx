@@ -12,7 +12,7 @@ function colores(frac: number, restante: number) {
   if (restante <= 5) return { texto: '#ff4d6d', fondo: '#3a0d18' };
   if (frac <= 0.2) return { texto: '#fb923c', fondo: '#3a1f0b' };
   if (frac <= 0.5) return { texto: '#facc15', fondo: '#332b07' };
-  return { texto: C.turquesa, fondo: '#0c3431' };
+  return { texto: C.acentoClaro, fondo: '#2a1745' }; // morado mientras queda harto tiempo
 }
 
 /**

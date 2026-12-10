@@ -12,7 +12,7 @@ export function useBarraPestanas() {
   const abajo = useSafeAreaInsets().bottom;
   return {
     angosto,
-    barra: { backgroundColor: '#000000', borderTopColor: C.linea, height: (angosto ? 64 : 68) + abajo, paddingTop: 4, paddingBottom: abajo + 4 },
+    barra: { backgroundColor: C.fondo, borderTopColor: C.linea, height: (angosto ? 64 : 68) + abajo, paddingTop: 4, paddingBottom: abajo + 4 },
     etiqueta: { fontSize: angosto ? 11.5 : 13, lineHeight: angosto ? 16 : 18, fontWeight: '700' as const, letterSpacing: 0.3 },
   };
 }

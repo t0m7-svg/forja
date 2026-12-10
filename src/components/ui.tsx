@@ -26,7 +26,7 @@ export function Boton({ titulo, onPress, variante = 'principal', icono, estilo, 
   if (variante === 'principal') {
     return (
       <Pressable onPress={onPress} disabled={deshabilitado} style={({ pressed }) => [{ opacity: deshabilitado ? 0.4 : pressed ? 0.8 : 1 }, estilo]}>
-        <LinearGradient colors={DEGRADADO.boton} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.boton, s.sombra, estilo?.paddingVertical != null && { paddingVertical: estilo.paddingVertical }]}>
+        <LinearGradient colors={DEGRADADO.boton} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.boton, s.sombra, estilo?.paddingVertical != null && { paddingVertical: estilo.paddingVertical }]}>
           {contenido}
         </LinearGradient>
       </Pressable>
@@ -59,7 +59,7 @@ export function Vacio({ icono, titulo, texto }: { icono: ComponentProps<typeof I
 const s = StyleSheet.create({
   boton: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 13, paddingHorizontal: 16, borderRadius: 12 },
   botonTxt: { fontSize: 16, fontWeight: '700' },
-  sombra: { shadowColor: '#8b5cf6', shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  sombra: { shadowColor: '#a040e0', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   tarjeta: { backgroundColor: C.panel, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: C.linea },
   vacio: { alignItems: 'center', padding: 32, gap: 8 },
   vacioTit: { color: C.tinta, fontSize: 17, fontWeight: '700' },

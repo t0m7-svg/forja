@@ -21,7 +21,7 @@ function Control({ titulo, ayuda, valor, onCambio, resaltado }: { titulo: string
       <View style={s.chips}>
         {RAPIDOS.map((r) => (
           <Pressable key={r} onPress={() => onCambio(r)} style={[s.chip, valor === r && s.chipOn]}>
-            <Text style={[s.chipTxt, valor === r && { color: '#03201d' }]}>{fmt(r)}</Text>
+            <Text style={[s.chipTxt, valor === r && { color: C.sobreTurquesa }]}>{fmt(r)}</Text>
           </Pressable>
         ))}
       </View>
