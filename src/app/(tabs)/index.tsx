@@ -22,7 +22,7 @@ import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
 import { useBarraPestanas } from '@/lib/barraPestanas';
 import { C, centrado, DEGRADADO } from '@/lib/estilo';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
-import { colorMeso, desdePlantilla, hoyToca, personasDe, PLANTILLAS, semanaActual, semanas } from '@/lib/periodizacion';
+import { colorMeso, desdePlantilla, GRUPOS_PLANTILLA, hoyToca, personasDe, PLANTILLAS, semanaActual, semanas } from '@/lib/periodizacion';
 import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
 
 const K_SOLO_HOY = 'forja.solo-hoy.v1';
@@ -48,7 +48,8 @@ export default function Plan() {
   const [avisoEncuesta, setAvisoEncuesta] = useState(false);
   const [nombre, setNombre] = useState('');
   const [copiado, setCopiado] = useState<string | null>(null);
-  const ancho = useWindowDimensions().width >= 700;
+  const { width: anchoPx, height: alto } = useWindowDimensions();
+  const ancho = anchoPx >= 700;
 
   const cargar = useCallback(async () => {
     const [p, r, s, e, a, g, c] = await Promise.all([
@@ -361,12 +362,23 @@ export default function Plan() {
           <Pressable style={s.modal} onPress={() => {}}>
             <Text style={s.h3}>Elige una plantilla</Text>
             <Text style={s.sub}>Después puedes cambiar todo: mesociclos, microciclos, volumen, RPE y la rutina de cada día.</Text>
-            {PLANTILLAS.map((p) => (
-              <Pressable key={p.id} onPress={() => crearPlan(p.id)} style={s.op}>
-                <Text style={s.opTit}>{p.nombre}</Text>
-                <Text style={s.sub}>{p.texto}</Text>
-              </Pressable>
-            ))}
+            <ScrollView style={{ maxHeight: alto * 0.7 }} contentContainerStyle={{ gap: 10 }}>
+              {GRUPOS_PLANTILLA.map((g) => (
+                <View key={g.id} style={{ gap: 8 }}>
+                  <Text style={s.grupoTit}>{g.id.toUpperCase()}</Text>
+                  <Text style={s.sub}>{g.texto}</Text>
+                  {PLANTILLAS.filter((p) => p.grupo === g.id).map((p) => (
+                    <Pressable key={p.id} onPress={() => crearPlan(p.id)} style={s.op}>
+                      <View style={s.opCab}>
+                        <Text style={[s.opTit, { flex: 1 }]}>{p.nombre}</Text>
+                        {p.nivel && <Text style={s.nivel}>{p.nivel}</Text>}
+                      </View>
+                      <Text style={s.sub}>{p.texto}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -434,4 +446,7 @@ const s = StyleSheet.create({
   siTxt: { color: C.sobreTurquesa, fontWeight: '800' },
   codigo: { backgroundColor: C.panel2, color: C.tinta, borderRadius: 12, padding: 12, minHeight: 140, maxHeight: 260, textAlignVertical: 'top', fontSize: 13, borderWidth: 1, borderColor: C.linea },
   opTit: { color: C.acentoClaro, fontSize: 16, fontWeight: '700' },
+  opCab: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nivel: { color: C.turquesa, fontSize: 11, fontWeight: '800', borderWidth: 1, borderColor: C.turquesa, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+  grupoTit: { color: C.turquesa, fontSize: 12, fontWeight: '800', letterSpacing: 0.6, marginTop: 6 },
 });

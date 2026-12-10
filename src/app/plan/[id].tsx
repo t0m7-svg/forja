@@ -155,7 +155,7 @@ export default function EditarPlan() {
             />
             <Text style={s.sub}>
               Lo típico: el volumen sube dentro de cada bloque y cae en la descarga; la intensidad sube de un bloque a otro
-              mientras el volumen baja. {actual != null ? 'El punto turquesa es esta semana.' : ''}
+              mientras el volumen baja. {actual != null ? 'El punto naranjo es esta semana.' : ''}
             </Text>
           </Tarjeta>
         )}
