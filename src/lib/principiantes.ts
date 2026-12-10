@@ -40,7 +40,7 @@ const elegir = (patron: string, lugar: Lugar, equipo: Equipo[]) => {
 
 type Config = { series: number; reps: string; nota: string; extrasA: string[]; extrasB: string[]; previos: string[]; cardio?: [string, string] };
 const CONFIG: Record<Objetivo, Config> = {
-  'Perder grasa': { series: 3, reps: '12-15', previos: [], extrasA: [], extrasB: [],
+  'Perder grasa': { series: 3, reps: '8-15', previos: [], extrasA: [], extrasB: [],
     nota: 'Descansos cortos (45-60 s); puedes hacerlo en circuito. Termina con el trabajo aeróbico. Lo más importante para perder grasa es la alimentación: el entrenamiento ayuda a conservar el músculo.',
     cardio: ['aer-hiit-30-30', '10 rep'] },
   'Ganar masa muscular': { series: 3, reps: '8-12', previos: [], extrasA: ['brazos'], extrasB: ['unilateral'],
