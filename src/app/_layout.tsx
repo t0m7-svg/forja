@@ -1,16 +1,24 @@
+import { router } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { Dialogo } from '@/components/Dialogo';
 import { C } from '@/lib/estilo';
 
 SplashScreen.preventAutoHideAsync();
 
+// En la web, la app siempre parte en INICIO aunque el enlace o el acceso directo de la
+// pantalla de inicio se haya guardado estando en otra pestaña (por ejemplo /perfil).
+const PESTANAS = ['/perfil', '/historial', '/atletas'];
+const partirEnInicio = Platform.OS === 'web' && typeof window !== 'undefined' && PESTANAS.includes(window.location.pathname.replace(/\/+$/, ''));
+
 export default function Layout() {
   useEffect(() => {
     SplashScreen.hideAsync();
+    if (partirEnInicio) setTimeout(() => router.replace('/'), 0);
   }, []);
   return (
     <>
