@@ -8,7 +8,7 @@ import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { Boton } from '@/components/ui';
 import { crearEjercicio, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { C, centrado } from '@/lib/estilo';
-import { GRUPOS, MUSCULOS, type Categoria, type Ejercicio, type Grupo, type Musculo } from '@/lib/tipos';
+import { GRUPOS, type Categoria, type Ejercicio, type Grupo } from '@/lib/tipos';
 
 // Ventana para buscar y elegir uno o varios ejercicios (o crear uno nuevo).
 // Reemplaza a la antigua pestaña Ejercicios: filtros por categoría, grupo y músculo, veces que lo hiciste
@@ -24,7 +24,6 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
   const [categoria, setCategoria] = useState<Categoria | null>(null);
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [creando, setCreando] = useState(false);
-  const [musculo, setMusculo] = useState<Musculo | null>(null);
   const [veces, setVeces] = useState<Record<string, number>>({});
   const [ficha, setFicha] = useState<Ejercicio | null>(null);
 
@@ -37,7 +36,6 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
         ss.forEach((x) => x.ejercicios.forEach((e) => { v[e.ejercicioId] = (v[e.ejercicioId] ?? 0) + 1; }));
         setVeces(v);
       });
-      setMusculo(null);
       setFicha(null);
       setElegidos([]);
       setBusqueda('');
@@ -49,11 +47,8 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
 
   const filtrados = useMemo(() => {
     const q = sinTildes(busqueda.trim());
-    const base = lista.filter((e) => (!grupo || e.grupo === grupo) && (!categoria || e.categorias.includes(categoria)) && (!q || sinTildes(e.nombre).includes(q)));
-    if (!musculo) return base;
-    // Por músculo: primero donde trabaja como principal, después donde ayuda.
-    return [...base.filter((e) => e.primarios.includes(musculo)), ...base.filter((e) => e.secundarios.includes(musculo))];
-  }, [lista, busqueda, grupo, categoria, musculo]);
+    return lista.filter((e) => (!grupo || e.grupo === grupo) && (!categoria || e.categorias.includes(categoria)) && (!q || sinTildes(e.nombre).includes(q)));
+  }, [lista, busqueda, grupo, categoria]);
 
   function alternar(id: string) {
     setElegidos((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
@@ -98,15 +93,6 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
           ))}
         </ScrollView>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingTop: 0 }]} style={{ flexGrow: 0, flexShrink: 0 }}>
-          <Text style={s.filtroTit}>Músculo:</Text>
-          {[null, ...MUSCULOS].map((m) => (
-            <Pressable key={m ?? 'todos'} onPress={() => setMusculo(m)} style={[s.chip, musculo === m && s.chipOn]}>
-              <Text style={[s.chipTxt, musculo === m && s.chipTxtOn]}>{m ?? 'Todos'}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
         <FlatList
           initialNumToRender={14}
           windowSize={7}
@@ -140,7 +126,6 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
                 <View style={{ flex: 1 }}>
                   <Text style={s.nombre}>{item.nombre}</Text>
                   <Text style={s.meta} numberOfLines={1}>
-                    {musculo && !item.primarios.includes(musculo) ? 'Secundario · ' : ''}
                     {item.primarios.length ? item.primarios.join(', ') : item.grupo} · {item.equipo}{item.propio ? ' · propio' : ''}
                   </Text>
                 </View>
@@ -204,7 +189,6 @@ const s = StyleSheet.create({
   nombre: { color: C.tinta, fontSize: 16, fontWeight: '600' },
   meta: { color: C.suave, fontSize: 13, marginTop: 2 },
   veces: { color: C.suave, fontSize: 13, marginRight: 4 },
-  filtroTit: { color: C.suave, fontSize: 12, fontWeight: '700', alignSelf: 'center' },
   crear: { padding: 16, gap: 12 },
   crearTxt: { color: C.tinta, fontSize: 15 },
   pie: { position: 'absolute', left: 16, right: 16, bottom: 32 },
