@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ImportarModal } from '@/components/Compartir';
+import { DescargarApk } from '@/components/DescargarApk';
 import { SoloHoy } from '@/components/SoloHoy';
 import { Boton, Tarjeta } from '@/components/ui';
 import {
@@ -210,6 +211,8 @@ export default function Plan() {
           <Ionicons name="chevron-forward" size={20} color={C.acentoClaro} />
         </Pressable>
       )}
+
+      <DescargarApk />
 
       {/* Encabezado: saludo, dos datos de la semana y el botón grande para entrenar hoy */}
       <View style={s.saludoCaja}>

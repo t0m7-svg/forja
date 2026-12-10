@@ -37,7 +37,10 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - name: Renombrar
-        run: cp android/app/build/outputs/apk/release/app-release.apk forja-${{ github.run_number }}.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk forja-${{ github.run_number }}.apk
+          # Copia con nombre fijo: así el botón de la web siempre baja el último (releases/latest/download/forja.apk)
+          cp android/app/build/outputs/apk/release/app-release.apk forja.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -48,6 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "apk-${{ github.run_number }}" "forja-${{ github.run_number }}.apk" \
+          gh release create "apk-${{ github.run_number }}" "forja-${{ github.run_number }}.apk" forja.apk --latest \
             --title "Forja APK #${{ github.run_number }}" \
             --notes "APK de prueba para Android. Descárgalo desde el celular e instálalo (permite 'instalar apps desconocidas')."
