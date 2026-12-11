@@ -11,9 +11,9 @@ import { Platform } from 'react-native';
 // Mientras estén vacíos, el recuadro avisa que todavía no está conectado.
 // ---------------------------------------------------------------------------
 export const FORMULARIO = {
-  accion: '',
-  campoComentario: '',
-  campoNombre: '',
+  accion: 'https://docs.google.com/forms/d/e/1FAIpQLSc1tJh8xh25osb0ltFamRg3WjXBh8Umm_sXXQwxifVSdpVfZw/formResponse',
+  campoComentario: 'entry.874365586', // pregunta "Comentario"
+  campoNombre: 'entry.1660515156', // pregunta "Nombre"
 };
 
 export const opinionesConectadas = () => !!(FORMULARIO.accion && FORMULARIO.campoComentario);
