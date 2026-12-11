@@ -59,7 +59,7 @@ export default function PantallaEntrenar() {
       setPrefDescanso(d);
       setAtletas(a);
       if (!e) {
-        router.back();
+        salir();
         return;
       }
       setEnt(e);
@@ -334,7 +334,7 @@ export default function PantallaEntrenar() {
     if (resultados.length === 0) {
       if (await confirmar('No hay series marcadas', 'Marca con ✓ las series que hiciste. ¿Quieres descartar este entrenamiento?', 'Descartar')) {
         await borrarEnCurso();
-        router.back();
+        salir();
       }
       return;
     }
@@ -360,10 +360,18 @@ export default function PantallaEntrenar() {
     else router.replace('/historial');
   }
 
+  // Volver a la pantalla anterior. Si no hay "anterior" (por ejemplo, la app se abrió directo
+  // en el entrenamiento), router.back() no hace nada y el botón parecía no funcionar:
+  // en ese caso vamos al Inicio.
+  function salir() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }
+
   async function descartar() {
     if (await confirmar('Descartar entrenamiento', 'Se borrará todo lo que anotaste en este entrenamiento.', 'Descartar')) {
       await borrarEnCurso();
-      router.back();
+      salir();
     }
   }
 
@@ -375,7 +383,7 @@ export default function PantallaEntrenar() {
   return (
     <SafeAreaView style={s.raiz} edges={['top', 'bottom']}>
       <View style={[s.cabecera, centrado]}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
+        <Pressable onPress={salir} hitSlop={10}>
           <Ionicons name="chevron-down" size={26} color={C.suave} />
         </Pressable>
         <Text style={s.reloj}>{fmtReloj((ahora - ent.inicio) / 1000)}</Text>
