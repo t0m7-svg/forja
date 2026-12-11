@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chips } from '@/components/Chips';
+import { Miniatura } from '@/components/Miniatura';
 import { Boton } from '@/components/ui';
 import { atletas as atletasDB, guardarRutina, leerEjercicios, planes } from '@/lib/almacen';
 import { DIAS_SEMANA, type Equipo, EQUIPOS, normalizarEquipo, type Lugar, LUGARES, MINUTOS, type Nivel, NIVELES, TEXTO_NIVEL } from '@/lib/anamnesis';
@@ -102,6 +103,7 @@ export default function Principiantes() {
             {r.ejercicios.map((e, i) => (
               <View key={e.ejercicioId} style={s.fila}>
                 <Text style={s.num}>{i + 1}</Text>
+                <Miniatura id={e.ejercicioId} tam={36} />
                 <Text style={s.ej}>{nombre(e.ejercicioId)}</Text>
                 <Text style={s.sr}>{e.series} × {e.reps ?? '—'}</Text>
               </View>

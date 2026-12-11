@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { Boton } from '@/components/ui';
+import { Miniatura } from '@/components/Miniatura';
 import { borrarRutina, guardarRutina, leerEjercicios, leerRutinas, nuevoId } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
 import { repsPorDefecto } from '@/lib/ejercicios';
@@ -95,6 +96,7 @@ export default function EditarRutina() {
               <Pressable onPress={() => mover(i, -1)} hitSlop={6}><Ionicons name="chevron-up" size={18} color={C.suave} /></Pressable>
               <Pressable onPress={() => mover(i, 1)} hitSlop={6}><Ionicons name="chevron-down" size={18} color={C.suave} /></Pressable>
             </View>
+            <Miniatura id={e.ejercicioId} tam={44} />
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text style={s.ejNom}>{nombreDe(ejercicios, e.ejercicioId)}</Text>
               <TextInput

@@ -16,6 +16,7 @@ import {
   atletas as atletasDB, grupos as gruposDB, planes as planesDB, borrarEnCurso, type DescansoEjercicio, guardarDescansoEjercicio, guardarEnCurso, leerDescansos, guardarPreguntarRpe, guardarSesion, leerEjercicios,
   leerEnCurso, leerPreguntarRpe, leerSesiones, nuevoId,
 } from '@/lib/almacen';
+import { Miniatura } from '@/components/Miniatura';
 import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
@@ -424,6 +425,9 @@ export default function PantallaEntrenar() {
             return (
               <View key={`${x.ejercicioId}-${ei}`} style={s.bloque}>
                 <View style={s.ejCab}>
+                  <Pressable onPress={() => router.push(`/ejercicio/${x.ejercicioId}`)}>
+                    <Miniatura id={x.ejercicioId} tam={48} />
+                  </Pressable>
                   <Pressable style={{ flex: 1 }} onPress={() => router.push(`/ejercicio/${x.ejercicioId}`)}>
                     <Text style={s.ejNombre}>{nombreDe(ejercicios, x.ejercicioId)}</Text>
                     {x.meta ? <Text style={s.meta}>Objetivo: {x.meta}</Text> : null}

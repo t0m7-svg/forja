@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FichaEjercicio } from '@/components/FichaEjercicio';
 import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { Boton } from '@/components/ui';
+import { Miniatura } from './Miniatura';
 import { crearEjercicio, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { C, centrado } from '@/lib/estilo';
 import { GRUPOS, type Categoria, type Ejercicio, type Grupo } from '@/lib/tipos';
@@ -123,7 +124,8 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
             const on = elegidos.includes(item.id);
             return (
               <Pressable onPress={() => alternar(item.id)} style={[s.fila, on && s.filaOn]}>
-                <View style={{ flex: 1 }}>
+                <Miniatura id={item.id} tam={46} />
+                <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={s.nombre}>{item.nombre}</Text>
                   <Text style={s.meta} numberOfLines={1}>
                     {item.primarios.length ? item.primarios.join(', ') : item.grupo} · {item.equipo}{item.propio ? ' · propio' : ''}
