@@ -7,6 +7,7 @@ import { FichaEjercicio } from '@/components/FichaEjercicio';
 import { FiltroCategoria } from '@/components/FiltroCategoria';
 import { Boton } from '@/components/ui';
 import { Miniatura } from './Miniatura';
+import { Glosario } from '@/components/Glosario';
 import { crearEjercicio, leerEjercicios, leerSesiones } from '@/lib/almacen';
 import { C, centrado } from '@/lib/estilo';
 import { GRUPOS, type Categoria, type Ejercicio, type Grupo } from '@/lib/tipos';
@@ -130,6 +131,7 @@ export function SelectorEjercicios({ visible, onCerrar, onElegir }: {
                   <Text style={s.meta} numberOfLines={1}>
                     {item.primarios.length ? item.primarios.join(', ') : item.grupo} · {item.equipo}{item.propio ? ' · propio' : ''}
                   </Text>
+                  <Glosario texto={item.nombre} corto />
                 </View>
                 {veces[item.id] ? <Text style={s.veces}>{veces[item.id]}×</Text> : null}
                 <Pressable onPress={() => setFicha(item)} hitSlop={10} style={{ paddingHorizontal: 6 }}>

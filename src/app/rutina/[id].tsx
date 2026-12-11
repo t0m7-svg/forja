@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SelectorEjercicios } from '@/components/SelectorEjercicios';
 import { Boton } from '@/components/ui';
 import { Miniatura } from '@/components/Miniatura';
+import { Glosario } from '@/components/Glosario';
 import { borrarRutina, guardarRutina, leerEjercicios, leerRutinas, nuevoId } from '@/lib/almacen';
 import { nombreDe } from '@/lib/calculos';
 import { repsPorDefecto } from '@/lib/ejercicios';
@@ -99,6 +100,7 @@ export default function EditarRutina() {
             <Miniatura id={e.ejercicioId} tam={44} />
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text style={s.ejNom}>{nombreDe(ejercicios, e.ejercicioId)}</Text>
+              <Glosario texto={nombreDe(ejercicios, e.ejercicioId)} corto />
               <TextInput
                 style={s.reps}
                 value={e.reps ?? ''}

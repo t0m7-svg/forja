@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GraficoLinea } from './GraficoLinea';
+import { Glosario } from '@/components/Glosario';
 import { Boton, Tarjeta } from '@/components/ui';
 import { FiltroAtleta } from '@/components/Selectores';
 import { atletas as atletasDB, leerEjercicios, leerSesiones } from '@/lib/almacen';
@@ -101,6 +102,8 @@ export function FichaEjercicio({ id }: { id: string }) {
             )}
           </Tarjeta>
         )}
+
+        <Glosario texto={ej?.nombre} />
 
         {ej?.tecnica && (
           <Tarjeta estilo={{ gap: 8 }}>

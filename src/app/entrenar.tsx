@@ -17,6 +17,7 @@ import {
   leerEnCurso, leerPreguntarRpe, leerSesiones, nuevoId,
 } from '@/lib/almacen';
 import { Miniatura } from '@/components/Miniatura';
+import { Glosario } from '@/components/Glosario';
 import { fmtKg, fmtReloj, nombreDe, num, ultimasSeries } from '@/lib/calculos';
 import { avisar, confirmar } from '@/lib/confirmar';
 import { C, centrado } from '@/lib/estilo';
@@ -431,6 +432,7 @@ export default function PantallaEntrenar() {
                   <Pressable style={{ flex: 1 }} onPress={() => router.push(`/ejercicio/${x.ejercicioId}`)}>
                     <Text style={s.ejNombre}>{nombreDe(ejercicios, x.ejercicioId)}</Text>
                     {x.meta ? <Text style={s.meta}>Objetivo: {x.meta}</Text> : null}
+                    <Glosario texto={nombreDe(ejercicios, x.ejercicioId)} corto />
                   </Pressable>
                   <Pressable onPress={() => moverEjercicio(ei, -1)} hitSlop={6}><Ionicons name="arrow-up" size={18} color={C.suave} /></Pressable>
                   <Pressable onPress={() => moverEjercicio(ei, 1)} hitSlop={6}><Ionicons name="arrow-down" size={18} color={C.suave} /></Pressable>
