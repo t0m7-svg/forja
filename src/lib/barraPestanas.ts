@@ -9,12 +9,14 @@ import { C } from './estilo';
 export function useBarraPestanas() {
   const { width } = useWindowDimensions();
   const angosto = width < 400;
-  // Con 5 pestañas, en celulares muy angostos la letra baja un poco para que quepa "HISTORIAL" y "AVANZADO".
-  const muyAngosto = width < 370;
+  // Con 5 pestañas la letra se ajusta al ancho para que quepan "HISTORIAL" y "AVANZADO" sin cortarse
+  // (celulares de 360 a 460 px de ancho; en tablet y computador hay espacio de sobra).
+  const muyAngosto = width < 380;
+  const celular = width < 460;
   const abajo = useSafeAreaInsets().bottom;
   return {
     angosto,
     barra: { backgroundColor: C.fondo, borderTopColor: C.linea, height: (angosto ? 64 : 68) + abajo, paddingTop: 4, paddingBottom: abajo + 4 },
-    etiqueta: { fontSize: muyAngosto ? 10 : angosto ? 11 : 13, lineHeight: angosto ? 16 : 18, fontWeight: '700' as const, letterSpacing: muyAngosto ? 0 : 0.3 },
+    etiqueta: { fontSize: muyAngosto ? 10 : celular ? 11 : 13, lineHeight: celular ? 16 : 18, fontWeight: '700' as const, letterSpacing: celular ? 0 : 0.3 },
   };
 }
