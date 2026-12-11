@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { APK_NUM } from './actualizacion';
+
 // ---------------------------------------------------------------------------
 // Opiniones y comentarios sobre la app.
 // La app no tiene servidor propio, así que los comentarios se envían a un
@@ -23,7 +25,7 @@ export async function enviarOpinion(comentario: string, nombre?: string): Promis
   if (!opinionesConectadas()) return false;
   const datos = new URLSearchParams();
   // Al final del comentario va desde dónde se envió (web, android o ios), para saber dónde pasa cada cosa.
-  datos.append(FORMULARIO.campoComentario, `${comentario.trim()}\n\n[Forja · ${Platform.OS}]`);
+  datos.append(FORMULARIO.campoComentario, `${comentario.trim()}\n\n[Forja · ${Platform.OS}${APK_NUM ? ` · APK ${APK_NUM}` : ''}]`);
   if (FORMULARIO.campoNombre && nombre?.trim()) datos.append(FORMULARIO.campoNombre, nombre.trim());
   try {
     // En la web, Google no deja leer la respuesta (CORS): con "no-cors" se envía igual, solo que no vemos el resultado.

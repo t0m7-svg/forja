@@ -5,6 +5,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Boton, Tarjeta } from '@/components/ui';
 import { avisar } from '@/lib/confirmar';
 import { C } from '@/lib/estilo';
+import { APK_NUM } from '@/lib/actualizacion';
 import { enviarOpinion, opinionesConectadas } from '@/lib/opiniones';
 
 // Recuadro en Perfil para escribir opiniones o comentarios sobre la app.
@@ -47,6 +48,7 @@ export function Opiniones({ nombreInicial }: { nombreInicial?: string }) {
       ) : (
         <Text style={s.aviso}>El envío de comentarios se activa pronto.</Text>
       )}
+      {APK_NUM > 0 && <Text style={s.version}>Versión de la app: {APK_NUM}</Text>}
     </Tarjeta>
   );
 }
@@ -57,5 +59,6 @@ const s = StyleSheet.create({
   sub: { color: C.suave, fontSize: 13, lineHeight: 18 },
   input: { backgroundColor: C.panel2, color: C.tinta, borderRadius: 10, padding: 12, fontSize: 15, borderWidth: 1, borderColor: C.linea, minWidth: 0 },
   area: { minHeight: 110, textAlignVertical: 'top' },
+  version: { color: C.suave, fontSize: 12, textAlign: 'center' },
   aviso: { color: C.turquesa, fontSize: 13, fontWeight: '700', textAlign: 'center' },
 });

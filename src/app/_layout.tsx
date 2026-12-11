@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { Dialogo } from '@/components/Dialogo';
+import { revisarActualizacion } from '@/lib/actualizacion';
 import { C } from '@/lib/estilo';
 
 SplashScreen.preventAutoHideAsync();
@@ -19,6 +20,9 @@ export default function Layout() {
   useEffect(() => {
     SplashScreen.hideAsync();
     if (partirEnInicio) setTimeout(() => router.replace('/'), 0);
+    // App Android: si hay un APK más nuevo, avisar (espera un poco para no tapar la pantalla de inicio).
+    const t = setTimeout(revisarActualizacion, 2500);
+    return () => clearTimeout(t);
   }, []);
   return (
     <>
