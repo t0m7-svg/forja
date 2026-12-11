@@ -21,6 +21,7 @@ import { cargarDemo } from '@/lib/demo';
 import { RUTINAS_EJEMPLO } from '@/lib/ejercicios';
 import { useBarraPestanas } from '@/lib/barraPestanas';
 import { C, centrado, DEGRADADO } from '@/lib/estilo';
+import { CLAVE_FRASE, FRASES, fraseDeHoy } from '@/lib/frases';
 import { iniciarEntrenamiento } from '@/lib/iniciar';
 import { hoyToca, personasDe } from '@/lib/periodizacion';
 import type { Atleta, EntrenamientoEnCurso, Ejercicio, GrupoAtletas, Macrociclo, Rutina, Sesion } from '@/lib/tipos';
@@ -39,6 +40,15 @@ export default function Plan() {
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [grupos, setGrupos] = useState<GrupoAtletas[]>([]);
+  // Frase motivacional: una distinta cada vez que se abre la app (sin repetir la anterior).
+  const [frase, setFrase] = useState(FRASES[fraseDeHoy()]);
+  useEffect(() => {
+    AsyncStorage.getItem(CLAVE_FRASE).then((guardada) => {
+      const i = fraseDeHoy(guardada == null ? null : Number(guardada));
+      setFrase(FRASES[i]);
+      AsyncStorage.setItem(CLAVE_FRASE, String(i));
+    });
+  }, []);
   const [enCurso, setEnCurso] = useState<EntrenamientoEnCurso | null>(null);
   const [importar, setImportar] = useState(false);
   const [soloHoy, setSoloHoy] = useState(false);
@@ -204,7 +214,8 @@ export default function Plan() {
       {/* Encabezado: saludo, dos datos de la semana y el botón grande para entrenar hoy */}
       <View style={s.saludoCaja}>
         <Text style={s.saludo}>¡Hola{nombre ? `, ${nombre}` : ''}!</Text>
-        <Text style={s.saludoSub}>Cada serie cuenta. Hoy también.</Text>
+        <Text style={s.frase}>“{frase.texto}”</Text>
+        <Text style={s.fraseAutor}>— {frase.autor}</Text>
       </View>
       <View style={s.datos}>
         <View style={s.dato}>
@@ -305,7 +316,8 @@ export default function Plan() {
 const s = StyleSheet.create({
   saludoCaja: { alignItems: 'center', gap: 4, marginTop: 4 },
   saludo: { color: C.tinta, fontSize: 28, fontWeight: '800' },
-  saludoSub: { color: C.suave, fontSize: 14 },
+  frase: { color: C.tinta, fontSize: 15, fontStyle: 'italic', lineHeight: 21, marginTop: 4 },
+  fraseAutor: { color: C.suave, fontSize: 13, marginTop: 4 },
   datos: { flexDirection: 'row', gap: 10 },
   dato: { flex: 1, padding: 14, borderRadius: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.linea, alignItems: 'center', gap: 4 },
   datoEtq: { color: C.suave, fontSize: 12, fontWeight: '700' },
