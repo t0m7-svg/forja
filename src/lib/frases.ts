@@ -26,6 +26,11 @@ export const FRASES: Frase[] = [
   { texto: "La diferencia entre lo imposible y lo posible reside en la determinación de una persona.", autor: "Tommy Lasorda (Entrenador de béisbol)" },
   { texto: "El éxito es la suma de pequeños esfuerzos repetidos día tras día.", autor: "Robert Collier" },
   { texto: "La única forma de demostrar que eres un buen deportista es perder.", autor: "Ernie Banks (Béisbol)" },
+  // Deportistas mujeres: frases verificadas en entrevistas o medios (2026-12-11).
+  { texto: "A veces tienes que adentrarte en lo desconocido para descubrir de qué eres capaz, sin ponerte límites.", autor: "Paula Radcliffe (Reino Unido — Maratón)" },
+  { texto: "Hay que aprender de los errores para disfrutar de los triunfos.", autor: "Mireia Belmonte (España — Natación, campeona olímpica)" },
+  { texto: "El fracaso no dura para siempre. Para lograr el éxito tienes que seguir trabajando duro. Sigue luchando.", autor: "Mary Kom (India — Boxeo, medallista olímpica)" },
+  { texto: "Mi única competidora soy yo misma.", autor: "Yelena Isinbáyeva (Rusia — Salto con pértiga)" },
 ];
 
 // Se elige una sola vez por apertura de la app (al cargar este archivo),
