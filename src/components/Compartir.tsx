@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
+import * as DocumentPicker from 'expo-document-picker';
+import { File as ArchivoFS } from 'expo-file-system';
 import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Boton } from '@/components/ui';
 import { type Compartible, enviar, importar, MAX_QR, tieneCodigo } from '@/lib/compartir';
 import { C } from '@/lib/estilo';
+import { type Analisis, analizarCsv, guardarImportacion, NOMBRE_FORMATO, PLANTILLA_CSV } from '@/lib/importarCsv';
 
 /** Ventana del entrenador: QR para escanear en persona o envío por WhatsApp/correo. */
 export function CompartirModal({ datos, onCerrar }: { datos: Compartible | null; onCerrar: () => void }) {
@@ -40,14 +43,17 @@ export function CompartirModal({ datos, onCerrar }: { datos: Compartible | null;
 
 /** Ventana del alumno: escanear QR, pegar lo copiado o escribir el código. */
 export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean; onCerrar: () => void; onListo: (msj: string) => void }) {
-  const [modo, setModo] = useState<'menu' | 'camara' | 'texto'>('menu');
+  const [modo, setModo] = useState<'menu' | 'camara' | 'texto' | 'csv'>('menu');
+  const [csv, setCsv] = useState<Analisis | null>(null);
+  const [conHistorial, setConHistorial] = useState(true);
+  const [guardando, setGuardando] = useState(false);
   const [texto, setTexto] = useState('');
   const [error, setError] = useState('');
   const [permiso, pedirPermiso] = useCameraPermissions();
   const leido = useRef(false);
 
   function cerrar() {
-    setModo('menu'); setTexto(''); setError(''); leido.current = false;
+    setModo('menu'); setTexto(''); setError(''); setCsv(null); leido.current = false;
     onCerrar();
   }
   async function hacer(t: string) {
@@ -66,6 +72,53 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
     if (tieneCodigo(t)) hacer(t);
     else setError('Lo que tienes copiado no es una rutina de Forja. Mantén presionado el mensaje que te enviaron → Copiar, y vuelve a intentar.');
   }
+  // ---------- CSV (Hevy, Strong o plantilla) ----------
+  async function elegirCsv() {
+    setError('');
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/vnd.ms-excel', '*/*'], copyToCacheDirectory: true });
+      if (r.canceled || !r.assets?.[0]) return;
+      const a = r.assets[0];
+      const contenido = a.file ? await a.file.text() : await new ArchivoFS(a.uri).text();
+      setCsv(analizarCsv(contenido));
+      setModo('csv');
+    } catch (e) {
+      setError((e as Error).message || 'No se pudo leer el archivo.');
+    }
+  }
+  async function importarCsv() {
+    if (!csv) return;
+    setGuardando(true);
+    try {
+      const r = await guardarImportacion(csv, conHistorial);
+      const partes = [`${r.rutinas} ${r.rutinas === 1 ? 'rutina' : 'rutinas'}`];
+      if (r.sesiones) partes.push(`${r.sesiones} entrenamientos al historial`);
+      let msj = `Se importaron ${partes.join(' y ')} desde ${NOMBRE_FORMATO[csv.formato]}.`;
+      if (r.repetidas) msj += ` ${r.repetidas} ya existían y no se duplicaron.`;
+      if (r.nuevos.length) msj += `\n\n${r.nuevos.length} ejercicios no estaban en Forja y se crearon como propios: ${r.nuevos.slice(0, 8).join(', ')}${r.nuevos.length > 8 ? '…' : ''}.`;
+      cerrar();
+      onListo(msj);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+  async function plantilla() {
+    if (Platform.OS === 'web') {
+      const url = URL.createObjectURL(new Blob([PLANTILLA_CSV], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'plantilla-forja.csv'; a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      await Clipboard.setStringAsync(PLANTILLA_CSV);
+      setError('');
+      setTexto('');
+      setModo('menu');
+      onListo('Plantilla copiada. Pégala en Excel o Google Sheets, completa tus rutinas y guárdala como CSV.');
+    }
+  }
+
   async function camara() {
     setError('');
     if (!permiso?.granted) {
@@ -103,6 +156,30 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
               <Text style={s.nota}>Apunta al código QR que muestra tu entrenador.</Text>
               <Boton titulo="Volver" variante="secundario" onPress={() => setModo('menu')} />
             </>
+          ) : modo === 'csv' && csv ? (
+            <ScrollView contentContainerStyle={{ gap: 10 }} style={{ maxHeight: 460 }}>
+              <Text style={s.nota}>Archivo de <Text style={s.b}>{NOMBRE_FORMATO[csv.formato]}</Text>. Se crearán estas rutinas:</Text>
+              {csv.rutinas.map((r) => (
+                <View key={r.nombre} style={s.rut}>
+                  <Text style={s.opTit}>{r.nombre}</Text>
+                  <Text style={s.nota} numberOfLines={3}>{r.ejercicios.map((e) => `${e.nombre} ${e.series}×${e.reps ?? '—'}`).join(' · ')}</Text>
+                </View>
+              ))}
+              {csv.formato !== 'forja' && (
+                <>
+                  <Text style={s.nota}>Hevy y Strong exportan tus entrenamientos, no tus rutinas: cada rutina se armó con la última vez que hiciste ese entrenamiento.</Text>
+                  <View style={s.fila}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.b}>Importar también el historial</Text>
+                      <Text style={s.nota}>{csv.sesiones.length} entrenamientos con sus kilos y repeticiones.</Text>
+                    </View>
+                    <Switch value={conHistorial} onValueChange={setConHistorial} trackColor={{ true: C.acento, false: C.linea }} thumbColor="#fff" />
+                  </View>
+                </>
+              )}
+              <Boton titulo={guardando ? 'Importando…' : 'Importar'} icono="download-outline" deshabilitado={guardando} onPress={importarCsv} />
+              <Boton titulo="Volver" variante="texto" onPress={() => { setCsv(null); setModo('menu'); }} />
+            </ScrollView>
           ) : modo === 'texto' ? (
             <ScrollView contentContainerStyle={{ gap: 10 }}>
               <TextInput style={s.codigo} value={texto} onChangeText={setTexto} placeholder="Pega aquí el mensaje" placeholderTextColor={C.suave} multiline />
@@ -113,7 +190,9 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
             <View style={{ gap: 10 }}>
               <Opcion icono="qr-code-outline" titulo="Escanear QR" texto="Si estás con tu entrenador." onPress={camara} />
               <Opcion icono="clipboard-outline" titulo="Pegar el mensaje copiado" texto="Si te lo mandaron por WhatsApp o correo: copia el mensaje y toca aquí." onPress={pegar} />
+              <Opcion icono="document-text-outline" titulo="Archivo CSV" texto="Desde Hevy, Strong u otra app, o desde una planilla de Excel." onPress={elegirCsv} />
               <Pressable onPress={() => setModo('texto')} hitSlop={6}><Text style={s.link}>Escribir o pegar a mano</Text></Pressable>
+              <Pressable onPress={plantilla} hitSlop={6}><Text style={s.link}>{Platform.OS === 'web' ? 'Descargar plantilla CSV' : 'Copiar plantilla CSV'}</Text></Pressable>
             </View>
           )}
           {!!error && <Text style={s.error}>{error}</Text>}
@@ -123,7 +202,7 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
   );
 }
 
-function Opcion({ icono, titulo, texto, onPress }: { icono: 'qr-code-outline' | 'clipboard-outline'; titulo: string; texto: string; onPress: () => void }) {
+function Opcion({ icono, titulo, texto, onPress }: { icono: 'qr-code-outline' | 'clipboard-outline' | 'document-text-outline'; titulo: string; texto: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={s.op}>
       <Ionicons name={icono} size={28} color={C.turquesa} />
@@ -150,4 +229,6 @@ const s = StyleSheet.create({
   opTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
   link: { color: C.acentoClaro, textAlign: 'center', fontWeight: '600', paddingVertical: 6 },
   error: { color: C.peligro, fontSize: 13, lineHeight: 18 },
+  rut: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: C.panel2 },
 });
