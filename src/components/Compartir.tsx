@@ -47,6 +47,7 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
   const [csv, setCsv] = useState<Analisis | null>(null);
   const [conHistorial, setConHistorial] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [elegidas, setElegidas] = useState<Set<string>>(new Set());
   const [texto, setTexto] = useState('');
   const [error, setError] = useState('');
   const [permiso, pedirPermiso] = useCameraPermissions();
@@ -80,7 +81,11 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
       if (r.canceled || !r.assets?.[0]) return;
       const a = r.assets[0];
       const contenido = a.file ? await a.file.text() : await new ArchivoFS(a.uri).text();
-      setCsv(analizarCsv(contenido));
+      const an = analizarCsv(contenido);
+      // Vienen marcadas las rutinas que hiciste en los últimos 60 días (las más viejas suelen ser planes que ya no usas).
+      const reciente = Math.max(...an.rutinas.map((r) => r.ultima ?? 0));
+      setElegidas(new Set(an.rutinas.filter((r) => !r.ultima || r.ultima >= reciente - 60 * 86400000).map((r) => r.nombre)));
+      setCsv(an);
       setModo('csv');
     } catch (e) {
       setError((e as Error).message || 'No se pudo leer el archivo.');
@@ -90,7 +95,7 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
     if (!csv) return;
     setGuardando(true);
     try {
-      const r = await guardarImportacion(csv, conHistorial);
+      const r = await guardarImportacion(csv, conHistorial, elegidas);
       const partes = [`${r.rutinas} ${r.rutinas === 1 ? 'rutina' : 'rutinas'}`];
       if (r.sesiones) partes.push(`${r.sesiones} entrenamientos al historial`);
       let msj = `Se importaron ${partes.join(' y ')} desde ${NOMBRE_FORMATO[csv.formato]}.`;
@@ -158,13 +163,20 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
             </>
           ) : modo === 'csv' && csv ? (
             <ScrollView contentContainerStyle={{ gap: 10 }} style={{ maxHeight: 460 }}>
-              <Text style={s.nota}>Archivo de <Text style={s.b}>{NOMBRE_FORMATO[csv.formato]}</Text>. Se crearán estas rutinas:</Text>
-              {csv.rutinas.map((r) => (
-                <View key={r.nombre} style={s.rut}>
-                  <Text style={s.opTit}>{r.nombre}</Text>
-                  <Text style={s.nota} numberOfLines={3}>{r.ejercicios.map((e) => `${e.nombre} ${e.series}×${e.reps ?? '—'}`).join(' · ')}</Text>
-                </View>
-              ))}
+              <Text style={s.nota}>Archivo de <Text style={s.b}>{NOMBRE_FORMATO[csv.formato]}</Text>. Marca las rutinas que quieres crear ({elegidas.size} de {csv.rutinas.length}):</Text>
+              {csv.rutinas.map((r) => {
+                const si = elegidas.has(r.nombre);
+                return (
+                  <Pressable key={r.nombre} style={[s.rut, si && { borderColor: C.acento }]} onPress={() => setElegidas((x) => { const n = new Set(x); if (si) n.delete(r.nombre); else n.add(r.nombre); return n; })}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ionicons name={si ? 'checkbox' : 'square-outline'} size={22} color={si ? C.acentoClaro : C.suave} />
+                      <Text style={[s.opTit, { flex: 1 }]} numberOfLines={1}>{r.nombre}</Text>
+                      {r.ultima ? <Text style={s.nota}>{new Date(r.ultima).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: '2-digit' })}</Text> : null}
+                    </View>
+                    <Text style={s.nota} numberOfLines={3}>{r.ejercicios.map((e) => `${e.nombre} ${e.series}×${e.reps ?? '—'}`).join(' · ')}</Text>
+                  </Pressable>
+                );
+              })}
               {csv.formato !== 'forja' && (
                 <>
                   <Text style={s.nota}>Hevy y Strong exportan tus entrenamientos, no tus rutinas: cada rutina se armó con la última vez que hiciste ese entrenamiento.</Text>
@@ -177,7 +189,7 @@ export function ImportarModal({ visible, onCerrar, onListo }: { visible: boolean
                   </View>
                 </>
               )}
-              <Boton titulo={guardando ? 'Importando…' : 'Importar'} icono="download-outline" deshabilitado={guardando} onPress={importarCsv} />
+              <Boton titulo={guardando ? 'Importando…' : 'Importar'} icono="download-outline" deshabilitado={guardando || (!elegidas.size && !(conHistorial && csv.sesiones.length))} onPress={importarCsv} />
               <Boton titulo="Volver" variante="texto" onPress={() => { setCsv(null); setModo('menu'); }} />
             </ScrollView>
           ) : modo === 'texto' ? (
@@ -229,6 +241,6 @@ const s = StyleSheet.create({
   opTit: { color: C.tinta, fontSize: 16, fontWeight: '800' },
   link: { color: C.acentoClaro, textAlign: 'center', fontWeight: '600', paddingVertical: 6 },
   error: { color: C.peligro, fontSize: 13, lineHeight: 18 },
-  rut: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4 },
+  rut: { padding: 12, borderRadius: 12, backgroundColor: C.panel2, gap: 4, borderWidth: 1, borderColor: C.linea },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: C.panel2 },
 });

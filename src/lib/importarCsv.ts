@@ -12,10 +12,10 @@ import type { Ejercicio, Rutina, Serie, Sesion } from './tipos';
 
 export type Formato = 'hevy' | 'strong' | 'forja';
 type EjRutina = { nombre: string; series: number; reps?: string };
-type EjSesion = { nombre: string; series: Serie[] };
+type EjSesion = { nombre: string; series: Serie[]; tiempo?: boolean }; // tiempo = reps son segundos
 export type Analisis = {
   formato: Formato;
-  rutinas: { nombre: string; ejercicios: EjRutina[]; nota?: string }[];
+  rutinas: { nombre: string; ejercicios: EjRutina[]; nota?: string; ultima?: number }[]; // ultima = fecha del último entreno
   sesiones: { nombre: string; inicio: number; fin: number; ejercicios: EjSesion[] }[];
 };
 
@@ -84,6 +84,15 @@ function rango(reps: number[]): string | undefined {
   return a === b ? String(a) : `${a}-${b}`;
 }
 
+/** Lo mismo para segundos: 45, 60 → "45-60 s"; 1200 → "20 min". */
+function rangoTiempo(seg: number[]): string | undefined {
+  const r = seg.filter((x) => x > 0);
+  if (!r.length) return undefined;
+  const a = Math.min(...r), b = Math.max(...r);
+  if (b >= 120) { const ma = Math.round(a / 60), mb = Math.round(b / 60); return ma === mb ? `${ma} min` : `${ma}-${mb} min`; }
+  return a === b ? `${a} s` : `${a}-${b} s`;
+}
+
 // ---------- Análisis ----------
 export function analizarCsv(texto: string): Analisis {
   const filas = leerCsv(texto);
@@ -102,7 +111,7 @@ export function analizarCsv(texto: string): Analisis {
           kg: col('weight_kg'), lb: col('weight_lbs'), reps: col('reps'), seg: col('duration_seconds'), rpe: col('rpe'), peso: -1, unidad: -1, dur: -1 }
       : { titulo: col('workout_name'), inicio: col('date'), fin: -1, ej: iStrong, tipo: col('set_order'),
           kg: -1, lb: -1, reps: col('reps'), seg: col('seconds'), rpe: col('rpe'), peso: col('weight'), unidad: col('weight_unit'), dur: col('duration') };
-    type Entreno = { nombre: string; inicio: number; fin: number; ejercicios: { nombre: string; series: Serie[] }[] };
+    type Entreno = { nombre: string; inicio: number; fin: number; ejercicios: EjSesion[] };
     const entrenos = new Map<string, Entreno>();
     for (const f of datos) {
       const nombreEj = (f[c.ej] ?? '').trim();
@@ -130,21 +139,23 @@ export function analizarCsv(texto: string): Analisis {
       }
       kg = Math.round(kg * 10) / 10;
       let reps = Math.round(num(f[c.reps]));
-      if (!reps && c.seg >= 0) reps = Math.round(num(f[c.seg])); // ejercicios de tiempo: segundos en reps
+      let tiempo = false;
+      if (!reps && c.seg >= 0 && num(f[c.seg]) > 0) { reps = Math.round(num(f[c.seg])); tiempo = true; } // ejercicios de tiempo: segundos en reps
       const rpe = c.rpe >= 0 ? num(f[c.rpe]) : 0;
       const serie: Serie = { kg, reps, ...(rpe >= 1 && rpe <= 10 ? { rpe } : {}) };
       const ult = e.ejercicios[e.ejercicios.length - 1];
-      if (ult && ult.nombre === nombreEj) ult.series.push(serie);
-      else e.ejercicios.push({ nombre: nombreEj, series: [serie] });
+      if (ult && ult.nombre === nombreEj) { ult.series.push(serie); if (tiempo) ult.tiempo = true; }
+      else e.ejercicios.push({ nombre: nombreEj, series: [serie], ...(tiempo ? { tiempo } : {}) });
     }
     const sesiones = [...entrenos.values()].filter((e) => e.ejercicios.length).sort((a, b) => a.inicio - b.inicio);
     if (!sesiones.length) throw new Error('No encontré series en el archivo.');
     // Una rutina por nombre de entrenamiento, según la última vez que se hizo.
     const ultimas = new Map<string, Entreno>();
     for (const s of sesiones) ultimas.set(s.nombre, s);
-    const rutinas = [...ultimas.values()].map((s) => ({
+    const rutinas = [...ultimas.values()].sort((a, b) => b.inicio - a.inicio).map((s) => ({
       nombre: s.nombre,
-      ejercicios: s.ejercicios.map((x) => ({ nombre: x.nombre, series: x.series.length, reps: rango(x.series.map((z) => z.reps)) })),
+      ultima: s.inicio,
+      ejercicios: s.ejercicios.map((x) => ({ nombre: x.nombre, series: x.series.length, reps: x.tiempo ? rangoTiempo(x.series.map((z) => z.reps)) : rango(x.series.map((z) => z.reps)) })),
     }));
     return { formato: hevy ? 'hevy' : 'strong', rutinas, sesiones };
   }
@@ -185,7 +196,7 @@ export function buscarEjercicio(nombre: string, lista: Ejercicio[]): Ejercicio |
 
 export type Resultado = { rutinas: number; sesiones: number; reconocidos: number; nuevos: string[]; repetidas: number };
 
-export async function guardarImportacion(a: Analisis, conHistorial: boolean): Promise<Resultado> {
+export async function guardarImportacion(a: Analisis, conHistorial: boolean, elegidas?: Set<string>): Promise<Resultado> {
   const lista = await leerEjercicios();
   const ids = new Map<string, string>();
   const nuevos: string[] = [];
@@ -208,6 +219,7 @@ export async function guardarImportacion(a: Analisis, conHistorial: boolean): Pr
   const existentes = new Set((await leerRutinas()).map((r) => normalizar(r.nombre)));
   let rutinas = 0, repetidas = 0;
   for (const r of a.rutinas) {
+    if (elegidas && !elegidas.has(r.nombre)) continue;
     if (existentes.has(normalizar(r.nombre))) { repetidas++; continue; } // no duplicar si ya la importaste
     const nueva: Rutina = { id: nuevoId(), nombre: r.nombre, ejercicios: [], ...(r.nota ? { nota: r.nota } : {}) };
     for (const e of r.ejercicios) nueva.ejercicios.push({ ejercicioId: await idDe(e.nombre), series: e.series, ...(e.reps ? { reps: e.reps } : {}) });
@@ -221,7 +233,12 @@ export async function guardarImportacion(a: Analisis, conHistorial: boolean): Pr
     for (const s of a.sesiones) {
       if (ya.has(`${s.nombre}|${s.inicio}`)) continue;
       const nueva: Sesion = { id: nuevoId(), nombre: s.nombre, inicio: s.inicio, fin: s.fin, ejercicios: [] };
-      for (const e of s.ejercicios) nueva.ejercicios.push({ ejercicioId: await idDe(e.nombre), series: e.series });
+      for (const e of s.ejercicios) {
+        const id = await idDe(e.nombre);
+        // Si el ejercicio de Forja se anota en minutos (trotadora, bicicleta…), pasa los segundos a minutos.
+        const enMinutos = e.tiempo && /minutos/i.test(lista.find((x) => x.id === id)?.nombre ?? '');
+        nueva.ejercicios.push({ ejercicioId: id, series: enMinutos ? e.series.map((z) => ({ ...z, reps: Math.max(1, Math.round(z.reps / 60)) })) : e.series });
+      }
       await guardarSesion(nueva);
       sesiones++;
     }
