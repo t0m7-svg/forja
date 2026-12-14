@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GraficoLinea } from './GraficoLinea';
+import { FotosEjercicio } from '@/components/FotosEjercicio';
 import { Glosario } from '@/components/Glosario';
 import { Boton, Tarjeta } from '@/components/ui';
 import { FiltroAtleta } from '@/components/Selectores';
@@ -25,7 +25,6 @@ export function FichaEjercicio({ id }: { id: string }) {
   const [todas, setTodas] = useState<Sesion[]>([]);
   const [atletas, setAtletas] = useState<Atleta[]>([]);
   const [quien, setQuien] = useState<string | undefined | 'todos'>(undefined);
-  const [foto, setFoto] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
 
   useEffect(() => {
@@ -41,13 +40,8 @@ export function FichaEjercicio({ id }: { id: string }) {
     setSel(null);
   }, [todas, quien, id]);
 
-  // Alterna entre la foto inicial y la final, como una animación simple.
+  // Fotos de posición inicial y final, animadas con un fundido suave (components/FotosEjercicio.tsx).
   const imgs = id ? IMAGENES[id] : undefined;
-  useEffect(() => {
-    if (!imgs) return;
-    const t = setInterval(() => setFoto((f) => 1 - f), 1200);
-    return () => clearInterval(t);
-  }, [imgs]);
 
   // Abre el video de técnica elegido para este ejercicio (o una búsqueda si es un ejercicio propio).
   function verVideo() {
@@ -72,10 +66,7 @@ export function FichaEjercicio({ id }: { id: string }) {
     <>
       <ScrollView contentContainerStyle={[s.cont, centrado]}>
         {imgs && (
-          <Pressable onPress={() => setFoto((f) => 1 - f)} style={s.fotoCaja}>
-            <Image source={imgs[foto]} style={s.foto} contentFit="contain" transition={250} />
-            <Text style={s.fotoEtq}>{foto === 0 ? 'Inicio' : 'Final'}</Text>
-          </Pressable>
+          <FotosEjercicio imgs={imgs} />
         )}
 
         {ej && (
@@ -187,9 +178,6 @@ function Dato({ n, t }: { n: string; t: string }) {
 
 const s = StyleSheet.create({
   cont: { padding: 16, gap: 12, paddingBottom: 40 },
-  fotoCaja: { borderRadius: 16, overflow: 'hidden', backgroundColor: C.panel },
-  foto: { width: '100%', aspectRatio: 3 / 2, maxHeight: 420 },
-  fotoEtq: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
   meta: { color: C.suave, fontSize: 14 },
   etq: { color: C.suave, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
