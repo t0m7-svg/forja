@@ -1,6 +1,8 @@
 import { EJERCICIOS_CALENTAMIENTO } from './calentamiento';
 import { EJERCICIOS_MOVILIDAD } from './movilidad';
 import { EJERCICIOS_LIBRO } from './libro';
+import { EJERCICIOS_LISTADO } from './listado';
+import { EJERCICIOS_LIBRO_1000 } from './libro1000';
 import { EJERCICIOS_PLIOMETRIA } from './pliometria';
 import { EJERCICIOS_AEROBICOS } from './aerobico';
 import type { Ejercicio } from './tipos';
@@ -288,6 +290,9 @@ export const EJERCICIOS_BASE: Ejercicio[] = [
   ...EJERCICIOS_MOVILIDAD,
   // ---------- Del libro de musculación que subió tomas (ver libro.ts) ----------
   ...EJERCICIOS_LIBRO,
+  // ---------- Del listado de ejercicios de gimnasio y del libro "1000 ejercicios" que subió tomas (ver listado.ts y libro1000.ts) ----------
+  ...EJERCICIOS_LISTADO,
+  ...EJERCICIOS_LIBRO_1000,
   // ---------- Pliometría (ver pliometria.ts) ----------
   ...EJERCICIOS_PLIOMETRIA,
   // ---------- Resistencia aeróbica por métodos (ver aerobico.ts) ----------
