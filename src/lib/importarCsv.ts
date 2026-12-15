@@ -150,8 +150,9 @@ export function analizarCsv(texto: string): Analisis {
     const sesiones = [...entrenos.values()].filter((e) => e.ejercicios.length).sort((a, b) => a.inicio - b.inicio);
     if (!sesiones.length) throw new Error('No encontré series en el archivo.');
     // Una rutina por nombre de entrenamiento, según la última vez que se hizo.
+    // "JUEVES" y "Jueves" cuentan como la misma rutina (Forja no distingue mayúsculas ni tildes).
     const ultimas = new Map<string, Entreno>();
-    for (const s of sesiones) ultimas.set(s.nombre, s);
+    for (const s of sesiones) ultimas.set(normalizar(s.nombre), s);
     const rutinas = [...ultimas.values()].sort((a, b) => b.inicio - a.inicio).map((s) => ({
       nombre: s.nombre,
       ultima: s.inicio,
@@ -194,7 +195,7 @@ export function buscarEjercicio(nombre: string, lista: Ejercicio[]): Ejercicio |
   return lista.find((e) => normalizar(e.nombre) === n);
 }
 
-export type Resultado = { rutinas: number; sesiones: number; reconocidos: number; nuevos: string[]; repetidas: number };
+export type Resultado = { rutinas: number; actualizadas: number; sesiones: number; reconocidos: number; nuevos: string[] };
 
 export async function guardarImportacion(a: Analisis, conHistorial: boolean, elegidas?: Set<string>): Promise<Resultado> {
   const lista = await leerEjercicios();
@@ -216,15 +217,22 @@ export async function guardarImportacion(a: Analisis, conHistorial: boolean, ele
     return ej.id;
   }
 
-  const existentes = new Set((await leerRutinas()).map((r) => normalizar(r.nombre)));
-  let rutinas = 0, repetidas = 0;
+  // Si ya hay una rutina con el mismo nombre (por ejemplo, la importaste antes y luego la cambiaste en Hevy),
+  // se ACTUALIZA con lo que trae el archivo en vez de saltarla. Se mantiene su id para no romper el plan ni el historial.
+  const existentes = new Map((await leerRutinas()).map((r) => [normalizar(r.nombre), r] as const));
+  let rutinas = 0, actualizadas = 0;
+  const hechas = new Set<string>(); // "JUEVES" y "Jueves" van a la misma rutina: vale la más reciente (vienen ordenadas así)
   for (const r of a.rutinas) {
     if (elegidas && !elegidas.has(r.nombre)) continue;
-    if (existentes.has(normalizar(r.nombre))) { repetidas++; continue; } // no duplicar si ya la importaste
-    const nueva: Rutina = { id: nuevoId(), nombre: r.nombre, ejercicios: [], ...(r.nota ? { nota: r.nota } : {}) };
+    if (hechas.has(normalizar(r.nombre))) continue;
+    hechas.add(normalizar(r.nombre));
+    const vieja = existentes.get(normalizar(r.nombre));
+    const nota = r.nota ?? vieja?.nota;
+    const nueva: Rutina = { ...(vieja ?? {}), id: vieja?.id ?? nuevoId(), nombre: vieja?.nombre ?? r.nombre, ejercicios: [], ...(nota ? { nota } : {}) };
     for (const e of r.ejercicios) nueva.ejercicios.push({ ejercicioId: await idDe(e.nombre), series: e.series, ...(e.reps ? { reps: e.reps } : {}) });
     await guardarRutina(nueva);
-    rutinas++;
+    if (vieja) actualizadas++;
+    else rutinas++;
   }
 
   let sesiones = 0;
@@ -243,5 +251,5 @@ export async function guardarImportacion(a: Analisis, conHistorial: boolean, ele
       sesiones++;
     }
   }
-  return { rutinas, sesiones, reconocidos, nuevos, repetidas };
+  return { rutinas, actualizadas, sesiones, reconocidos, nuevos };
 }
